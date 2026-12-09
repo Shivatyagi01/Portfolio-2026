@@ -1,0 +1,647 @@
+---
+import Base from '../layouts/Base.astro';
+import { profile, projects, experience, tech, services, process } from '../data/site';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const nav = [
+  { key: 'work', label: 'Projects' },
+  { key: 'about', label: 'About' },
+  { key: 'services', label: 'Services' },
+  { key: 'experience', label: 'Experience' },
+  { key: 'stack', label: 'Stack' },
+  { key: 'contact', label: 'Contact' },
+];
+---
+
+<Base title="Shivam Kumar — Frontend Developer (3D room)">
+  <!-- LOADER -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="mono loader-top"><span>Shivam Kumar</span><span>Building the room…</span></div>
+    <div class="display loader-pct"><span id="loader-pct">000</span><small>%</small></div>
+    <div class="loader-track"><span id="loader-bar"></span></div>
+  </div>
+
+  <canvas id="scene" aria-label="A 3D model of Shivam's room. Click objects to explore the portfolio, or use the buttons below."></canvas>
+
+  <div class="tooltip mono" id="tooltip" aria-hidden="true"></div>
+
+  <!-- HUD -->
+  <div class="v3-ui">
+    <header class="hud-top">
+      <a class="hud-name" href="/v3" aria-label="Shivam Kumar, reload room">
+        <span class="hud-logo display">SK</span>
+        <span>
+          <strong>{profile.first} {profile.last}</strong>
+          <span class="mono">{profile.role} — {profile.location}</span>
+        </span>
+      </a>
+      <a class="hud-classic mono" href="/v2">Classic site →</a>
+    </header>
+
+    <p class="hint mono" id="hint">Drag to look around · Click the glowing objects</p>
+
+    <nav class="hud-nav" aria-label="Portfolio sections">
+      <button class="hud-home mono" id="home-btn" type="button" aria-label="Back to the full room">⌂</button>
+      {nav.map((n) => <button class="mono" type="button" data-open={n.key}>{n.label}</button>)}
+    </nav>
+  </div>
+
+  <!-- CONTENT PANEL -->
+  <aside class="panel" id="panel" aria-hidden="true" aria-label="Portfolio details">
+    <button class="panel-close" id="panel-close" type="button" aria-label="Close">✕</button>
+    <div class="panel-body">
+      <section data-section="work" hidden>
+        <p class="mono kicker">(01) Projects — on the monitor</p>
+        <h2 class="display">Things I've built</h2>
+        <ul class="proj-list">
+          {projects.map((p, i) => (
+            <li>
+              <a href={p.url} target="_blank" rel="noopener" class="proj">
+                <img src={p.img} alt={`${p.name} website screenshots`} loading="lazy" />
+                <span class="proj-info">
+                  <span class="mono">{pad(i + 1)}</span>
+                  <strong>{p.name}</strong>
+                  <span class="mono proj-meta">{p.type} · {p.tech}</span>
+                </span>
+                <span class="proj-arrow" aria-hidden="true">↗</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section data-section="about" hidden>
+        <p class="mono kicker">(02) About — the photo and the bike</p>
+        <h2 class="display">Hey, I'm Shivam</h2>
+        <img class="about-img" src="/img/shiva.webp" alt="Shivam Kumar" loading="lazy" />
+        <p class="lead">
+          A web developer in Delhi who builds mostly with WordPress, and React when the project calls for it. Most of
+          my work is for agencies and international clients: sites that need to hold up under real traffic, not just
+          demo well.
+        </p>
+        <p>
+          I turn designs into websites that feel good to use — not just ones that look right in a screenshot. Off
+          duty it's bikes and whatever new tech just came out.
+        </p>
+        <div class="stats">
+          <div><span class="display">2021</span><span class="mono">Building since</span></div>
+          <div><span class="display">{pad(projects.length)}</span><span class="mono">Live projects</span></div>
+          <div><span class="display">{pad(experience.length)}</span><span class="mono">Studios</span></div>
+        </div>
+        <a class="btn" href={profile.resume} target="_blank" rel="noopener">Download resume ↗</a>
+      </section>
+
+      <section data-section="services" hidden>
+        <p class="mono kicker">(03) Services — the poster</p>
+        <h2 class="display">What I do</h2>
+        <ol class="svc-list">
+          {services.map((s, i) => (
+            <li>
+              <span class="mono">{pad(i + 1)}</span>
+              <div><h3>{s.title}</h3><p>{s.body}</p></div>
+            </li>
+          ))}
+        </ol>
+        <h3 class="sub mono">How I work</h3>
+        <ol class="proc-list">
+          {process.map((s, i) => (
+            <li><strong>{pad(i + 1)} {s.title}</strong> — {s.body}</li>
+          ))}
+        </ol>
+      </section>
+
+      <section data-section="experience" hidden>
+        <p class="mono kicker">(04) Experience — the corkboard</p>
+        <h2 class="display">Where I've been</h2>
+        <ul class="exp-list">
+          {experience.map((e) => (
+            <li>
+              <span class="mono exp-yr">{e.years}</span>
+              <strong>{e.company}</strong>
+              <span class="mono">{e.role}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section data-section="stack" hidden>
+        <p class="mono kicker">(05) Stack — the bookshelf</p>
+        <h2 class="display">My toolkit</h2>
+        <ul class="tags">
+          {tech.map((t) => <li>{t}</li>)}
+        </ul>
+      </section>
+
+      <section data-section="contact" hidden>
+        <p class="mono kicker">(06) Contact — the phone</p>
+        <h2 class="display">Let's talk</h2>
+        <p class="lead">Open to full-time and freelance work. Reach out directly or connect on LinkedIn.</p>
+        <a class="btn" href={`mailto:${profile.email}`}>{profile.email} ↗</a>
+        <dl class="contact-list">
+          <div><dt class="mono">Phone</dt><dd><a href={`tel:${profile.phone.replace(/-/g, '')}`}>{profile.phone}</a></dd></div>
+          <div><dt class="mono">Based in</dt><dd>{profile.location}</dd></div>
+          <div><dt class="mono">GitHub</dt><dd><a href={profile.github} target="_blank" rel="noopener">Shivatyagi01 ↗</a></dd></div>
+          <div><dt class="mono">LinkedIn</dt><dd><a href={profile.linkedin} target="_blank" rel="noopener">shivatyagi01 ↗</a></dd></div>
+        </dl>
+      </section>
+    </div>
+  </aside>
+
+  <!-- Shown only when the browser can't do 3D -->
+  <div class="no3d">
+    <p class="display">No 3D here</p>
+    <p>Your browser can't show the 3D room. The full portfolio is on the classic site.</p>
+    <a class="btn" href="/v2">Open the classic site →</a>
+  </div>
+</Base>
+
+<style>
+  :global(html),
+  :global(body) {
+    height: 100%;
+    overflow: hidden;
+    background: var(--acid);
+  }
+  #scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+  }
+  #scene:active {
+    cursor: grabbing;
+  }
+
+  /* Loader */
+  .loader {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--pad);
+    background: var(--ink);
+    color: var(--acid);
+  }
+  .loader-top {
+    display: flex;
+    justify-content: space-between;
+    color: var(--paper);
+  }
+  .loader-pct {
+    font-size: clamp(120px, 28vw, 420px);
+    line-height: 0.8;
+    align-self: end;
+  }
+  .loader-pct small {
+    font-size: 0.3em;
+  }
+  .loader-track {
+    height: 6px;
+    background: #2a2a2a;
+  }
+  .loader-track span {
+    display: block;
+    height: 100%;
+    background: var(--acid);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s;
+  }
+
+  /* Tooltip */
+  .tooltip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 30;
+    pointer-events: none;
+    background: var(--ink);
+    color: var(--acid);
+    padding: 8px 12px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .tooltip:global(.on) {
+    opacity: 1;
+  }
+
+  /* HUD */
+  .v3-ui {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--pad);
+  }
+  .v3-ui > * {
+    pointer-events: auto;
+  }
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: 16px;
+    pointer-events: none;
+  }
+  .hud-top > * {
+    pointer-events: auto;
+  }
+  .hud-name {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    background: var(--paper);
+    border: var(--line);
+    padding: 8px 14px 8px 8px;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .hud-logo {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: var(--ink);
+    color: var(--acid);
+    font-size: 22px;
+  }
+  .hud-name strong {
+    display: block;
+    font-size: 18px;
+    letter-spacing: -0.01em;
+  }
+  .hud-name .mono {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .hud-classic {
+    background: var(--ink);
+    color: var(--acid);
+    border: var(--line);
+    padding: 14px 18px;
+    text-decoration: none;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .hud-classic:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .hint {
+    align-self: center;
+    margin: auto 0 14px;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 8px 14px;
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+  .hint:global(.hide) {
+    opacity: 0;
+  }
+  .hud-nav {
+    align-self: center;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    background: var(--ink);
+    border: var(--line);
+    padding: 6px;
+    box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.25);
+  }
+  .hud-nav button {
+    all: unset;
+    cursor: pointer;
+    color: var(--paper);
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 13px;
+    text-transform: uppercase;
+  }
+  .hud-nav button:hover,
+  .hud-nav button:global(.active) {
+    background: var(--acid);
+    color: var(--ink);
+  }
+  .hud-nav button:focus-visible {
+    outline: 2px solid var(--acid);
+    outline-offset: 2px;
+  }
+  .hud-home {
+    font-size: 18px !important;
+  }
+
+  /* Panel */
+  .panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(520px, 100%);
+    background: var(--paper);
+    border-left: var(--line);
+    transform: translateX(105%);
+    transition: transform 0.55s cubic-bezier(0.7, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+  }
+  .panel:global(.open) {
+    transform: none;
+  }
+  .panel-close {
+    all: unset;
+    cursor: pointer;
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: var(--ink);
+    color: var(--acid);
+    font-size: 18px;
+  }
+  .panel-close:hover {
+    background: var(--acid);
+    color: var(--ink);
+    outline: 2px solid var(--ink);
+  }
+  .panel-close:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .panel-body {
+    overflow-y: auto;
+    padding: 28px 28px 48px;
+    overscroll-behavior: contain;
+  }
+  .kicker {
+    color: var(--muted);
+    margin: 0 0 10px;
+    padding-right: 52px;
+  }
+  .panel h2 {
+    font-size: clamp(48px, 7vw, 76px);
+    margin-bottom: 24px;
+  }
+  .lead {
+    font-size: 20px;
+    line-height: 1.35;
+    font-weight: 500;
+  }
+
+  .proj-list,
+  .svc-list,
+  .exp-list,
+  .tags,
+  .proc-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .proj {
+    display: grid;
+    grid-template-columns: 120px 1fr auto;
+    gap: 14px;
+    align-items: center;
+    padding: 10px 0;
+    border-top: var(--line);
+    text-decoration: none;
+  }
+  .proj img {
+    width: 120px;
+    aspect-ratio: 5 / 3;
+    object-fit: cover;
+    border: var(--line);
+  }
+  .proj-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .proj-info strong {
+    font-family: var(--display);
+    font-weight: 400;
+    text-transform: uppercase;
+    font-size: 24px;
+    line-height: 1;
+  }
+  .proj-meta {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .proj-arrow {
+    font-size: 24px;
+    transition: rotate 0.2s;
+  }
+  .proj:hover {
+    background: var(--acid);
+  }
+  .proj:hover .proj-arrow {
+    rotate: 45deg;
+  }
+
+  .about-img {
+    width: 100%;
+    max-height: 340px;
+    object-fit: cover;
+    object-position: 50% 20%;
+    border: var(--line);
+    filter: grayscale(1);
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: var(--line);
+    border-bottom: var(--line);
+    margin: 24px 0;
+  }
+  .stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 0;
+  }
+  .stats > div + div {
+    border-left: var(--line);
+    padding-left: 14px;
+  }
+  .stats .display {
+    font-size: 48px;
+  }
+
+  .svc-list li {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 12px;
+    padding: 16px 0;
+    border-top: var(--line);
+  }
+  .svc-list h3 {
+    font-family: var(--display);
+    font-weight: 400;
+    text-transform: uppercase;
+    font-size: 28px;
+    line-height: 1;
+    margin: 0 0 6px;
+  }
+  .svc-list p {
+    margin: 0;
+    color: var(--muted);
+  }
+  .sub {
+    margin: 28px 0 10px;
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .proc-list li {
+    padding: 8px 0;
+    border-top: 1px solid #cfccc2;
+    font-size: 15px;
+  }
+
+  .exp-list li {
+    display: grid;
+    gap: 4px;
+    padding: 18px 0;
+    border-top: var(--line);
+  }
+  .exp-list strong {
+    font-family: var(--display);
+    font-weight: 400;
+    text-transform: uppercase;
+    font-size: 34px;
+    line-height: 1;
+  }
+  .exp-yr {
+    justify-self: start;
+    background: var(--ink);
+    color: var(--acid);
+    padding: 3px 8px;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .tags li {
+    font-family: var(--display);
+    text-transform: uppercase;
+    font-size: 28px;
+    line-height: 1;
+    border: var(--line);
+    padding: 10px 16px 8px;
+  }
+  .tags li:nth-child(3n + 1) {
+    background: var(--acid);
+  }
+
+  .contact-list {
+    margin: 28px 0 0;
+  }
+  .contact-list > div {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 12px;
+    padding: 12px 0;
+    border-top: var(--line);
+  }
+  .contact-list dt {
+    color: var(--muted);
+  }
+  .contact-list dd {
+    margin: 0;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  /* No-WebGL fallback */
+  .no3d {
+    display: none;
+  }
+  :global(.no-webgl) .no3d {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: start;
+    gap: 16px;
+    padding: var(--pad);
+    background: var(--acid);
+  }
+  :global(.no-webgl) .no3d .display {
+    font-size: clamp(64px, 12vw, 160px);
+    margin: 0;
+  }
+  :global(.no-webgl) #scene,
+  :global(.no-webgl) .v3-ui {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    .hud-name .mono {
+      display: none;
+    }
+    .hud-classic {
+      padding: 12px;
+      font-size: 11px;
+    }
+    .hint {
+      font-size: 11px;
+      text-align: center;
+    }
+    .hud-nav {
+      align-self: stretch;
+    }
+    .hud-nav button {
+      padding: 9px 10px;
+      font-size: 11px;
+    }
+    .panel {
+      top: auto;
+      width: 100%;
+      height: 68svh;
+      border-left: 0;
+      border-top: var(--line);
+      transform: translateY(105%);
+    }
+    .panel-body {
+      padding: 22px 18px 40px;
+    }
+    .proj {
+      grid-template-columns: 90px 1fr auto;
+    }
+    .proj img {
+      width: 90px;
+    }
+  }
+</style>
+
+<script>
+  import { initRoom } from '../scripts/v3/main';
+  import { projects, experience, services } from '../data/site';
+
+  initRoom({
+    projectImages: projects.map((p) => p.img),
+    photo: '/img/shiva.webp',
+    data: {
+      experience: experience.map((e) => ({ company: e.company, years: e.years })),
+      services: services.map((s) => s.title),
+    },
+  });
+</script>
