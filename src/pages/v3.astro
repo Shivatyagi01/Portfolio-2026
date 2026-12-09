@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { profile, projects, experience, tech, services, process } from '../data/site';
+import { profile, projects, experience, tech, services, process, awards } from '../data/site';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const nav = [
@@ -9,6 +9,7 @@ const nav = [
   { key: 'services', label: 'Services' },
   { key: 'experience', label: 'Experience' },
   { key: 'stack', label: 'Stack' },
+  { key: 'awards', label: 'Awards' },
   { key: 'contact', label: 'Contact' },
 ];
 ---
@@ -38,11 +39,12 @@ const nav = [
       <a class="hud-classic mono" href="/v2">Classic site →</a>
     </header>
 
-    <p class="hint mono" id="hint">Drag to look around · Click the glowing objects</p>
+    <p class="hint mono" id="hint">Drag to look around · Click the glowing objects · Click the lamp for lights</p>
 
     <nav class="hud-nav" aria-label="Portfolio sections">
       <button class="hud-home mono" id="home-btn" type="button" aria-label="Back to the full room">⌂</button>
       {nav.map((n) => <button class="mono" type="button" data-open={n.key}>{n.label}</button>)}
+      <button class="hud-lights mono" id="lights-btn" type="button" aria-pressed="false" aria-label="Turn the lights off">💡</button>
     </nav>
   </div>
 
@@ -132,8 +134,26 @@ const nav = [
         </ul>
       </section>
 
+      <section data-section="awards" hidden>
+        <p class="mono kicker">(06) Awards — the medal wall</p>
+        <h2 class="display">Medals &amp; awards</h2>
+        <p class="lead">Not everything I am proud of happened at a desk.</p>
+        <ul class="award-list">
+          {awards.map((a) => (
+            <li>
+              <span class={`medal medal-${a.medal}`} aria-hidden="true"></span>
+              <span class="award-info">
+                <span class="mono">{a.medal} medal{a.year ? ` · ${a.year}` : ''}</span>
+                <strong>{a.event}</strong>
+                <span class="mono award-level">{a.level}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section data-section="contact" hidden>
-        <p class="mono kicker">(06) Contact — the phone</p>
+        <p class="mono kicker">(07) Contact — the phone</p>
         <h2 class="display">Let's talk</h2>
         <p class="lead">Open to full-time and freelance work. Reach out directly or connect on LinkedIn.</p>
         <a class="btn" href={`mailto:${profile.email}`}>{profile.email} ↗</a>
@@ -335,6 +355,58 @@ const nav = [
     outline: 2px solid var(--acid);
     outline-offset: 2px;
   }
+  .hud-lights[aria-pressed='true'] {
+    background: var(--acid) !important;
+    color: var(--ink) !important;
+  }
+
+  .award-list {
+    list-style: none;
+    margin: 24px 0 0;
+    padding: 0;
+  }
+  .award-list li {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    gap: 18px;
+    align-items: center;
+    padding: 18px 0;
+    border-top: var(--line);
+  }
+  .medal {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
+    border: var(--line);
+    box-shadow: inset 0 0 0 8px rgba(0, 0, 0, 0.12), 4px 4px 0 var(--ink);
+  }
+  .medal-gold { background: #f2b632; }
+  .medal-silver { background: #c8ccd2; }
+  .medal-bronze { background: #c27a3a; }
+  .award-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .award-info .mono:first-child {
+    justify-self: start;
+    align-self: start;
+    background: var(--ink);
+    color: var(--acid);
+    padding: 3px 8px;
+    text-transform: uppercase;
+  }
+  .award-info strong {
+    font-family: var(--display);
+    font-weight: 400;
+    text-transform: uppercase;
+    font-size: 40px;
+    line-height: 1;
+  }
+  .award-level {
+    color: var(--muted);
+  }
+
   .hud-home {
     font-size: 18px !important;
   }
@@ -634,7 +706,7 @@ const nav = [
 
 <script>
   import { initRoom } from '../scripts/v3/main';
-  import { projects, experience, services } from '../data/site';
+  import { projects, experience, services, awards } from '../data/site';
 
   initRoom({
     projectImages: projects.map((p) => p.img),
@@ -642,6 +714,7 @@ const nav = [
     data: {
       experience: experience.map((e) => ({ company: e.company, years: e.years })),
       services: services.map((s) => s.title),
+      awards,
     },
   });
 </script>

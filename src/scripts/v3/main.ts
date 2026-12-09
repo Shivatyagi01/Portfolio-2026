@@ -25,6 +25,7 @@ export function initRoom(opts: Options) {
     panelClose: document.getElementById('panel-close'),
     home: document.getElementById('home-btn'),
     hint: document.getElementById('hint'),
+    lights: document.getElementById('lights-btn'),
   };
   if (!canvas) return;
 
@@ -70,7 +71,8 @@ export function initRoom(opts: Options) {
   if (import.meta.env.DEV) (window as unknown as { __v3: unknown }).__v3 = { camera, controls, gsap };
 
   /* ---------- Lights ---------- */
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3a30, 1.6));
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x3a3a30, 1.6);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight(0xffffff, 2.4);
   sun.position.set(7, 12, 6);
   sun.castShadow = true;
@@ -137,7 +139,7 @@ export function initRoom(opts: Options) {
         .to(room.root.rotation, { y: 0, duration: 1.8, ease: 'expo.out' }, 0.3)
         .from(room.hotspots.map((h) => h.marker.scale), { x: 0, y: 0, z: 0, duration: 0.6, stagger: 0.08, ease: 'back.out(3)' }, 1.3);
     }
-    tl.from('.v3-ui > *', { y: 30, autoAlpha: 0, duration: 0.8, stagger: 0.08, ease: 'expo.out' }, reduced ? 0 : 0.9);
+    tl.from('.v3-ui > *', { y: 30, autoAlpha: 0, duration: 0.8, stagger: 0.08, ease: 'expo.out', clearProps: 'opacity,visibility,transform' }, reduced ? 0 : 0.9);
   }
 
   /* ---------- Hover + click ---------- */
@@ -190,8 +192,11 @@ export function initRoom(opts: Options) {
       // Ignore drags: only a tap or click opens something.
       if (Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) return;
       const h = pick(e);
-      if (h) open(h.key, h);
+      if (!h) return;
+      if (h.key === 'lights') toggleLights();
+      else open(h.key, h);
     });
+    ui.lights?.addEventListener('click', toggleLights);
 
     document.querySelectorAll<HTMLButtonElement>('[data-open]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -228,6 +233,59 @@ export function initRoom(opts: Options) {
     if (h) fly(h.focus.position, h.focus.target, isMobile ? 1.35 : 1);
     shiftView(true);
     if (key === 'work') cycleScreen(true);
+    if (key === 'awards') flipMedals();
+    if (h && room && h.group === room.bike.group) rev();
+  }
+
+  /* ---------- Lamp: lights on / off ---------- */
+  let lightsOn = true;
+  const DAY_BG = new THREE.Color(C.acid);
+  const NIGHT_BG = new THREE.Color(0x121318);
+  function toggleLights() {
+    if (!room) return;
+    lightsOn = !lightsOn;
+    const d = reduced ? 0 : 0.8;
+    const bg = lightsOn ? DAY_BG : NIGHT_BG;
+    gsap.to(scene.background as THREE.Color, { r: bg.r, g: bg.g, b: bg.b, duration: d, ease: 'power2.inOut' });
+    gsap.to(hemi, { intensity: lightsOn ? 1.6 : 0.12, duration: d });
+    gsap.to(sun, { intensity: lightsOn ? 2.4 : 0.15, duration: d });
+    // A quick flicker as the lamp switches, then settle.
+    const lamp = room.lamp;
+    gsap.timeline()
+      .to(lamp.light, { intensity: lightsOn ? 2 : 0, duration: reduced ? 0 : 0.06 })
+      .to(lamp.light, { intensity: lightsOn ? 0.5 : 3, duration: reduced ? 0 : 0.06 })
+      .to(lamp.light, { intensity: lightsOn ? 6 : 0, duration: reduced ? 0 : 0.2 });
+    gsap.to(lamp.bulb, { emissiveIntensity: lightsOn ? 1 : 0, duration: d / 2 });
+    // In the dark, the headlights come on and the medals catch the light.
+    gsap.to(room.bike.headlight, { emissiveIntensity: lightsOn ? 0.2 : 1.6, duration: d });
+    room.medals.forEach((m) => gsap.to(m.material, { emissiveIntensity: lightsOn ? 0.08 : 0.55, duration: d }));
+    lamp.hotspot.label = lightsOn ? 'Lights off' : 'Lights on';
+    if (ui.tooltip?.classList.contains('on') && hovered === lamp.hotspot) ui.tooltip.textContent = `${lamp.hotspot.label} ↗`;
+    ui.lights?.setAttribute('aria-pressed', String(!lightsOn));
+    ui.lights?.setAttribute('aria-label', lightsOn ? 'Turn the lights off' : 'Turn the lights on');
+    document.documentElement.classList.toggle('lights-off', !lightsOn);
+  }
+
+  /* ---------- Bike: a short rev when opened ---------- */
+  function rev() {
+    if (!room || reduced) return;
+    const { body, headlight } = room.bike;
+    const base = headlight.emissiveIntensity;
+    gsap.timeline({ delay: 0.9 })
+      .to(headlight, { emissiveIntensity: 2.5, duration: 0.08, yoyo: true, repeat: 3 })
+      .set(headlight, { emissiveIntensity: base })
+      .fromTo(body.position, { y: 0 }, { y: 0.025, duration: 0.04, yoyo: true, repeat: 15, ease: 'none' }, 0)
+      .to(body.rotation, { z: 0.05, duration: 0.35, yoyo: true, repeat: 1, ease: 'power2.out' }, 0.1)
+      .set(body.position, { y: 0 });
+  }
+
+  /* ---------- Medals: flip when the Awards section opens ---------- */
+  function flipMedals() {
+    if (!room || reduced) return;
+    room.medals.forEach((m, i) => {
+      gsap.fromTo(m.disc.rotation, { y: 0 }, { y: Math.PI * 2, duration: 1.4, delay: 0.9 + i * 0.12, ease: 'power3.inOut' });
+      gsap.fromTo(m.pivot.rotation, { x: 0.35 }, { x: 0, duration: 2.2, delay: 0.9 + i * 0.12, ease: 'elastic.out(1, 0.3)' });
+    });
   }
 
   function close() {
@@ -307,7 +365,9 @@ export function initRoom(opts: Options) {
         h.marker.position.y = h.marker.userData.baseY + Math.sin(t * 2 + i) * 0.12;
         h.marker.visible = !active;
       });
-      room.bikeWheels.forEach((w) => (w.rotation.z = -t * 0.6));
+      room.medals.forEach((m, i) => {
+        if (!gsap.isTweening(m.pivot.rotation)) m.pivot.rotation.x = Math.sin(t * 1.3 + i) * 0.04;
+      });
       room.plant.rotation.z = Math.sin(t * 0.8) * 0.03;
     } else if (room) {
       room.hotspots.forEach((h) => (h.marker.visible = !active));

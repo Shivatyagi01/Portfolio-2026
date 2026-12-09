@@ -15,10 +15,12 @@ export const C = {
   green: 0x3e8e4f,
 };
 
-export type SectionKey = 'work' | 'about' | 'services' | 'experience' | 'stack' | 'contact';
+export type SectionKey = 'work' | 'about' | 'services' | 'experience' | 'stack' | 'awards' | 'contact';
+/** Clickable things: sections open the panel, 'lights' toggles the room lights. */
+export type HotspotKey = SectionKey | 'lights';
 
 export interface Hotspot {
-  key: SectionKey;
+  key: HotspotKey;
   label: string;
   group: THREE.Group;
   marker: THREE.Mesh;
@@ -90,7 +92,7 @@ function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2
 }
 
 function hotspot(
-  key: SectionKey,
+  key: HotspotKey,
   label: string,
   group: THREE.Group,
   markerAt: THREE.Vector3,
@@ -126,14 +128,28 @@ function hotspot(
 export interface RoomData {
   experience: { company: string; years: string }[];
   services: string[];
+  awards: { medal: 'gold' | 'silver' | 'bronze'; event: string; level: string; year?: string }[];
+}
+
+const MEDAL = { gold: 0xf2b632, silver: 0xc8ccd2, bronze: 0xc27a3a } as const;
+
+/** A flat side profile (x forward, y up) extruded to a given width and centred on z = 0. */
+function profile(points: [number, number][], width: number) {
+  const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
+  const g = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false });
+  g.translate(0, 0, -width / 2);
+  return g;
 }
 
 export interface Room {
   root: THREE.Group;
   hotspots: Hotspot[];
   screen: THREE.MeshStandardMaterial;
-  bikeWheels: THREE.Object3D[];
   plant: THREE.Object3D;
+  bike: { group: THREE.Group; body: THREE.Group; headlight: THREE.MeshStandardMaterial };
+  lamp: { light: THREE.PointLight; bulb: THREE.MeshStandardMaterial; hotspot: Hotspot };
+  /** Each medal's pivot (swings) and disc (flips). */
+  medals: { pivot: THREE.Group; disc: THREE.Group; material: THREE.MeshStandardMaterial }[];
 }
 
 export function buildRoom(textures: { photo: THREE.Texture; firstProject: THREE.Texture }, data: RoomData): Room {
@@ -344,39 +360,126 @@ export function buildRoom(textures: { photo: THREE.Texture; firstProject: THREE.
     })
   );
 
-  /* ---------- Bike (About — off-duty) ---------- */
-  const bike = new THREE.Group();
+  /* ---------- Sport bike (About — off duty) ---------- */
+  // Low-poly superbike in a blue / white racing livery. x points forward, wheels sit on y = 0.
   const v = (x: number, y: number, z = 0) => new THREE.Vector3(x, y, z);
-  const R = v(-0.85, 0.5), B = v(-0.1, 0.45), S = v(-0.32, 1.28), H = v(0.55, 1.22), F = v(0.85, 0.5);
-  const wheels: THREE.Object3D[] = [];
-  for (const p of [R, F]) {
+  const RACE_BLUE = 0x1d3fd1;
+  const GOLD = 0xd6a536;
+  const bike = new THREE.Group();
+  const body = new THREE.Group(); // everything above the wheels: shakes when the bike "revs"
+  bike.add(body);
+  for (const x of [-1.15, 1.15]) {
     const wheel = new THREE.Group();
-    mesh(new THREE.TorusGeometry(0.45, 0.055, 8, 28), C.ink, { edges: false, parent: wheel });
-    for (let k = 0; k < 4; k++) {
-      const spoke = mesh(box(0.86, 0.015, 0.015), C.grey, { edges: false, parent: wheel });
-      spoke.rotation.z = (k * Math.PI) / 4;
+    mesh(new THREE.TorusGeometry(0.4, 0.12, 8, 24), C.ink, { edges: false, parent: wheel });
+    mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 16), 0x2a2a2a, { edges: false, parent: wheel }).rotation.x = Math.PI / 2;
+    for (let k = 0; k < 5; k++) {
+      const spoke = mesh(box(0.05, 0.3, 0.06), GOLD, { edges: false, parent: wheel });
+      spoke.rotation.z = (k * Math.PI * 2) / 5;
+      spoke.translateY(0.15);
     }
-    mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 8), C.grey, { edges: false, parent: wheel }).rotation.x = Math.PI / 2;
-    wheel.position.copy(p);
+    for (const z of [-0.09, 0.09]) {
+      const disc = mesh(new THREE.CylinderGeometry(x > 0 ? 0.25 : 0.18, x > 0 ? 0.25 : 0.18, 0.02, 14), C.grey, { edges: false, parent: wheel });
+      disc.rotation.x = Math.PI / 2;
+      disc.position.z = z;
+      if (x < 0) break; // a single smaller disc at the back
+    }
+    wheel.position.set(x, 0.52, 0);
     bike.add(wheel);
-    wheels.push(wheel);
   }
-  for (const [a, b] of [[R, B], [R, S], [B, S], [S, H], [B, H], [H, F]]) bar(a, b, 0.045, C.acid, bike);
-  bar(S, v(-0.34, 1.42), 0.03, C.ink, bike);
-  mesh(box(0.35, 0.07, 0.16), C.ink, { parent: bike }).position.set(-0.36, 1.46, 0);
-  bar(H, v(0.6, 1.45), 0.03, C.ink, bike);
-  bar(v(0.6, 1.45, -0.32), v(0.6, 1.45, 0.32), 0.03, C.ink, bike);
-  mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.05, 10), C.ink, { edges: false, parent: bike })
-    .rotation.set(Math.PI / 2, 0, 0);
-  bike.children[bike.children.length - 1].position.copy(B);
-  bike.position.set(3.4, 0, 1.6);
+  // Front forks (gold) and swingarm
+  for (const z of [-0.13, 0.13]) {
+    bar(v(1.15, 0.52, z), v(0.72, 1.6, z), 0.055, GOLD, body);
+    bar(v(-1.15, 0.52, z), v(-0.25, 0.78, z), 0.06, 0x2a2a2a, body);
+  }
+  // Engine and exhaust
+  mesh(box(0.85, 0.55, 0.42), 0x2a2a2a, { parent: body }).position.set(0.05, 0.78, 0);
+  mesh(box(0.55, 0.2, 0.3), C.grey, { parent: body }).position.set(0.15, 0.42, 0);
+  bar(v(-0.45, 0.72, 0.24), v(-1.15, 1.0, 0.24), 0.1, C.grey, body);
+  // Bodywork: fairing, white side panel, tank, seat, tail and screen
+  mesh(profile([[1.02, 1.55], [0.9, 1.18], [0.4, 0.82], [-0.08, 0.72], [-0.12, 1.1], [0.38, 1.45], [0.76, 1.72]], 0.5), RACE_BLUE, { parent: body });
+  mesh(profile([[0.62, 1.3], [0.24, 0.98], [0.02, 0.98], [0.34, 1.32]], 0.52), C.paper, { parent: body });
+  mesh(profile([[0.46, 1.46], [-0.05, 1.64], [-0.46, 1.48], [-0.4, 1.18], [0.4, 1.18]], 0.56), RACE_BLUE, { parent: body });
+  mesh(profile([[-0.44, 1.46], [-0.96, 1.52], [-1.0, 1.43], [-0.44, 1.38]], 0.36), C.ink, { parent: body });
+  mesh(profile([[-0.42, 1.36], [-1.0, 1.43], [-1.5, 1.66], [-1.42, 1.5], [-0.62, 1.12]], 0.34), RACE_BLUE, { parent: body });
+  mesh(profile([[-1.1, 1.5], [-1.45, 1.63], [-1.43, 1.56], [-1.12, 1.45]], 0.36), C.paper, { parent: body });
+  mesh(profile([[0.74, 1.7], [0.46, 1.92], [0.38, 1.66]], 0.3), 0x22262e, { parent: body });
+  // Twin headlights: they light up at night and flash when the bike revs
+  const headlight = new THREE.MeshStandardMaterial({ color: 0xf2f0ea, emissive: 0xdfe8ff, emissiveIntensity: 0.2 });
+  for (const z of [-0.12, 0.12]) {
+    const lightMesh = new THREE.Mesh(box(0.06, 0.07, 0.13), headlight);
+    lightMesh.position.set(1.0, 1.43, z);
+    lightMesh.rotation.z = -0.5;
+    body.add(lightMesh);
+  }
+  // Clip-on handlebars, mirrors and a tail light
+  bar(v(0.66, 1.62, -0.36), v(0.66, 1.62, 0.36), 0.03, C.ink, body);
+  for (const z of [-0.32, 0.32]) mesh(box(0.06, 0.08, 0.14), C.ink, { parent: body }).position.set(0.68, 1.82, z);
+  mesh(box(0.05, 0.05, 0.16), C.red, { edges: false, emissive: 0x661010, parent: body }).position.set(-1.47, 1.58, 0);
+  bike.position.set(1.7, 0, 1.0);
   bike.rotation.y = 0.55;
-  bike.scale.setScalar(1.25);
   root.add(bike);
+  const bikeHotspot = hotspot('about', 'Off duty · the bike', bike, new THREE.Vector3(1.7, 2.6, 1.0), {
+    position: [6.6, 3.4, 5.9],
+    target: [1.7, 1.0, 1.0],
+  });
+  hotspots.push(bikeHotspot);
+
+  /* ---------- Medal wall (Awards) ---------- */
+  const awards = new THREE.Group();
+  mesh(box(0.06, 1.95, 1.55), C.ink, { parent: awards });
+  mesh(box(0.14, 0.09, 1.35), C.woodDark, { parent: awards }).position.set(0.08, 0.72, 0);
+  const plaqueTex = canvasTexture(512, 220, (ctx) => {
+    ctx.fillStyle = '#e9ff4d';
+    ctx.fillRect(0, 0, 512, 220);
+    ctx.fillStyle = '#0a0a0a';
+    ctx.font = '92px Anton, Impact, sans-serif';
+    ctx.fillText('AWARDS', 28, 106);
+    ctx.font = '22px "JetBrains Mono", monospace';
+    data.awards.slice(0, 3).forEach((a, i) =>
+      ctx.fillText(`${a.medal.toUpperCase()} · ${a.event.toUpperCase()} · ${a.level.toUpperCase()}`, 30, 150 + i * 30)
+    );
+  });
+  const plaque = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.56), new THREE.MeshStandardMaterial({ map: plaqueTex }));
+  plaque.rotation.y = Math.PI / 2;
+  plaque.position.set(0.04, -0.6, 0);
+  awards.add(plaque);
+  const medals: Room['medals'] = [];
+  const count = Math.max(1, data.awards.length);
+  const gap = Math.min(0.42, 1.2 / count);
+  data.awards.forEach((a, i) => {
+    const pivot = new THREE.Group();
+    pivot.position.set(0.16, 0.68, (i - (count - 1) / 2) * gap);
+    // Two-tone ribbon in a V
+    for (const [side, color] of [[-1, C.acid], [1, C.blue]] as const) {
+      const strip = mesh(box(0.02, 0.5, 0.09), color, { edges: false, parent: pivot });
+      strip.position.set(0, -0.23, side * 0.05);
+      strip.rotation.x = side * -0.17;
+    }
+    const material = new THREE.MeshStandardMaterial({
+      color: MEDAL[a.medal],
+      emissive: MEDAL[a.medal],
+      emissiveIntensity: 0.08,
+      metalness: 0.25,
+      roughness: 0.35,
+      flatShading: true,
+    });
+    const disc = new THREE.Group();
+    const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.19, 0.05, 14), material);
+    outer.add(new THREE.LineSegments(new THREE.EdgesGeometry(outer.geometry, 25), edgeMat));
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.07, 14), material);
+    outer.rotation.z = inner.rotation.z = Math.PI / 2;
+    disc.add(outer, inner);
+    disc.position.y = -0.6;
+    pivot.add(disc);
+    awards.add(pivot);
+    medals.push({ pivot, disc, material });
+  });
+  awards.position.set(-4.95, 3.65, 4.0);
+  root.add(awards);
   hotspots.push(
-    hotspot('about', 'Off duty', bike, new THREE.Vector3(3.4, 2.45, 1.6), {
-      position: [6.2, 2.8, 5.2],
-      target: [3.4, 0.9, 1.6],
+    hotspot('awards', 'Awards', awards, new THREE.Vector3(-4.6, 5.0, 4.0), {
+      position: [1.0, 3.8, 4.5],
+      target: [-4.9, 3.5, 4.0],
     })
   );
 
@@ -396,13 +499,30 @@ export function buildRoom(textures: { photo: THREE.Texture; firstProject: THREE.
   bar(v(0, 0), v(0, 3.6), 0.035, C.ink, lamp);
   const shade = mesh(new THREE.ConeGeometry(0.45, 0.6, 10, 1, true), C.acid, { parent: lamp });
   shade.position.y = 3.6;
-  const bulb = new THREE.PointLight(0xfff3c4, 6, 6, 1.5);
-  bulb.position.y = 3.4;
-  lamp.add(bulb);
+  const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff3c4, emissive: 0xfff3c4, emissiveIntensity: 1 });
+  const bulbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), bulbMat);
+  bulbMesh.position.y = 3.38;
+  lamp.add(bulbMesh);
+  const lampLight = new THREE.PointLight(0xfff3c4, 6, 6, 1.5);
+  lampLight.position.y = 3.4;
+  lamp.add(lampLight);
   lamp.position.set(4.3, 0, -4.3);
   root.add(lamp);
+  const lampHotspot = hotspot('lights', 'Lights off', lamp, new THREE.Vector3(4.3, 4.45, -4.3), {
+    position: [0, 0, 0],
+    target: [0, 0, 0],
+  });
+  hotspots.push(lampHotspot);
 
   for (const h of hotspots) root.add(h.marker);
 
-  return { root, hotspots, screen: screenMat, bikeWheels: wheels, plant: leaves };
+  return {
+    root,
+    hotspots,
+    screen: screenMat,
+    plant: leaves,
+    bike: { group: bike, body, headlight },
+    lamp: { light: lampLight, bulb: bulbMat, hotspot: lampHotspot },
+    medals,
+  };
 }

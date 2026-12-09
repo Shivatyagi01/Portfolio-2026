@@ -68,3 +68,11 @@ export const process = [
   { title: 'Development', body: 'Build it with the right technology and bring the content in.' },
   { title: 'Test and launch', body: 'Check function, responsiveness and browser support thoroughly, then ship it live.' },
 ];
+
+/**
+ * Awards shown on the medal wall in the 3D room (/v3). Each entry hangs one medal.
+ * medal: 'gold' | 'silver' | 'bronze'. Add a year to an entry if you want it shown.
+ */
+export const awards: { medal: 'gold' | 'silver' | 'bronze'; event: string; level: string; year?: string }[] = [
+  { medal: 'gold', event: 'Long jump', level: 'National level' },
+];
