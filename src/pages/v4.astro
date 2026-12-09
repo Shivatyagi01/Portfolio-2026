@@ -1,0 +1,492 @@
+---
+import Base from '../layouts/Base.astro';
+import ContentPanel from '../components/ContentPanel.astro';
+import { profile } from '../data/site';
+
+// Order of the checkpoints around the loop. The road returns to the first after the last.
+const checkpoints = [
+  { key: 'about', label: 'About' },
+  { key: 'work', label: 'Projects' },
+  { key: 'experience', label: 'Experience' },
+  { key: 'services', label: 'Services' },
+  { key: 'stack', label: 'Stack' },
+  { key: 'awards', label: 'Awards' },
+  { key: 'contact', label: 'Contact' },
+];
+const pad = (n: number) => String(n).padStart(2, '0');
+const kickers = Object.fromEntries(checkpoints.map((c, i) => [c.key, `Checkpoint ${pad(i + 1)} / ${pad(checkpoints.length)} — ${c.label}`]));
+---
+
+<Base title="Shivam Kumar — Frontend Developer (ride)">
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="mono loader-top"><span>Shivam Kumar</span><span>Warming up the engine…</span></div>
+    <div class="display loader-pct"><span id="loader-pct">000</span><small>%</small></div>
+    <div class="loader-track"><span id="loader-bar"></span></div>
+  </div>
+
+  <canvas id="scene" aria-label="A motorbike on a looping mountain road. Each hilltop is a section of the portfolio. Use the route buttons below to ride between them."></canvas>
+
+  <div class="v4-ui">
+    <header class="hud-top">
+      <a class="hud-name" href="/v4" aria-label="Shivam Kumar, restart the ride">
+        <span class="hud-logo display">SK</span>
+        <span>
+          <strong>{profile.first} {profile.last}</strong>
+          <span class="mono">{profile.role} — {profile.location}</span>
+        </span>
+      </a>
+      <nav class="hud-links mono" aria-label="Other versions">
+        <a href="/">3D room</a>
+        <a href="/v2">Classic site →</a>
+      </nav>
+    </header>
+
+    <div class="hud-bottom">
+      <div class="speedo" aria-hidden="true">
+        <span class="display" id="speed">000</span><span class="mono">km/h</span>
+        <p class="mono where" id="where">Ready at the start line</p>
+      </div>
+
+      <nav class="route" aria-label="Checkpoints">
+        <button class="route-step mono" type="button" data-step="-1" aria-label="Previous checkpoint">‹</button>
+        <ol class="route-dots">
+          {checkpoints.map((c, i) => (
+            <li>
+              <button type="button" data-go={i} data-key={c.key} aria-current="false">
+                <span class="dot" aria-hidden="true">{pad(i + 1)}</span>
+                <span class="mono dot-label">{c.label}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
+        <button class="route-step route-next mono" type="button" data-step="1"><span data-next-label>Next</span> ›</button>
+        <button class="route-auto mono" id="auto-btn" type="button" aria-pressed="false">Auto-ride</button>
+      </nav>
+    </div>
+  </div>
+
+  <div class="start" id="start">
+    <p class="mono">{checkpoints.length} checkpoints · one loop</p>
+    <h1 class="display">Ride through<br />my work</h1>
+    <p class="start-sub">Every hilltop is a part of my portfolio. Scroll or drag to ride: the bike moves only as far as you scroll. After the last hill, the road loops back to the first.</p>
+    <button class="btn" id="start-btn" type="button">Start the ride →</button>
+  </div>
+
+  <ContentPanel kickers={kickers}>
+    <div class="panel-nav" slot="footer">
+      <button class="mono" type="button" data-step="-1">‹ Back</button>
+      <button class="mono next" type="button" data-step="1"><span data-next-label>Next</span> ›</button>
+    </div>
+  </ContentPanel>
+
+  <div class="no3d">
+    <p class="display">No 3D here</p>
+    <p>Your browser can't show the 3D ride. The full portfolio is on the classic site.</p>
+    <a class="btn" href="/v2">Open the classic site →</a>
+  </div>
+</Base>
+
+<style>
+  :global(html),
+  :global(body) {
+    height: 100%;
+    overflow: hidden;
+    background: var(--acid);
+  }
+  #scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  /* Loader */
+  .loader {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--pad);
+    background: var(--ink);
+    color: var(--acid);
+  }
+  .loader-top {
+    display: flex;
+    justify-content: space-between;
+    color: var(--paper);
+  }
+  .loader-pct {
+    font-size: clamp(120px, 28vw, 420px);
+    line-height: 0.8;
+    align-self: end;
+  }
+  .loader-pct small {
+    font-size: 0.3em;
+  }
+  .loader-track {
+    height: 6px;
+    background: #2a2a2a;
+  }
+  .loader-track span {
+    display: block;
+    height: 100%;
+    background: var(--acid);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s;
+  }
+
+  /* HUD */
+  .v4-ui {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--pad);
+  }
+  .hud-top,
+  .hud-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    gap: 16px;
+  }
+  .hud-top {
+    align-items: start;
+  }
+  .hud-top > *,
+  .hud-bottom > * {
+    pointer-events: auto;
+  }
+  .hud-name {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    background: var(--paper);
+    border: var(--line);
+    padding: 8px 14px 8px 8px;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .hud-logo {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: var(--ink);
+    color: var(--acid);
+    font-size: 22px;
+  }
+  .hud-name strong {
+    display: block;
+    font-size: 18px;
+  }
+  .hud-name .mono {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .hud-links {
+    display: flex;
+    gap: 8px;
+  }
+  .hud-links a {
+    background: var(--ink);
+    color: var(--acid);
+    border: var(--line);
+    padding: 12px 16px;
+    text-decoration: none;
+  }
+  .hud-links a:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .speedo {
+    pointer-events: none !important;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .speedo .display {
+    font-size: 64px;
+  }
+  .speedo .mono {
+    margin-left: 6px;
+  }
+  .where {
+    margin: 8px 0 0;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 6px 10px;
+    display: inline-block;
+  }
+  /* Fills while you scroll to leave a checkpoint */
+  .where {
+    position: relative;
+  }
+  .where::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: calc(var(--hold, 0) * 100%);
+    background: var(--acid);
+    transition: width 0.15s;
+  }
+
+  .route {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    background: var(--ink);
+    border: var(--line);
+    padding: 6px;
+    box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.25);
+  }
+  .route button {
+    all: unset;
+    cursor: pointer;
+    color: var(--paper);
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+  }
+  .route button:focus-visible {
+    outline: 2px solid var(--acid);
+    outline-offset: 2px;
+  }
+  .route-step {
+    padding: 0 14px;
+    font-size: 18px !important;
+    display: flex !important;
+    align-items: center;
+  }
+  .route .route-next {
+    font-size: 12px;
+    gap: 8px;
+    background: var(--acid);
+    color: var(--ink);
+  }
+  .route .route-next:hover {
+    background: var(--paper);
+  }
+  .route-step:hover,
+  .route-auto:hover {
+    background: var(--paper);
+    color: var(--ink) !important;
+  }
+  .route-auto {
+    padding: 0 12px;
+    display: flex !important;
+    align-items: center;
+    border-left: 1px solid #333;
+  }
+  .route-auto[aria-pressed='true'] {
+    background: var(--acid);
+    color: var(--ink) !important;
+  }
+  .route-dots {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+  }
+  .route-dots button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+  }
+  .dot {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border: 2px solid var(--paper);
+    border-radius: 50%;
+    font-size: 11px;
+  }
+  .dot-label {
+    font-size: 10px;
+    color: #a8a69e;
+  }
+  .route-dots button:hover .dot,
+  .route-dots button:global(.heading) .dot {
+    border-color: var(--acid);
+    color: var(--acid);
+  }
+  .route-dots button:global(.active) .dot {
+    background: var(--acid);
+    border-color: var(--acid);
+    color: var(--ink);
+  }
+  .route-dots button:global(.active) .dot-label {
+    color: var(--acid);
+  }
+
+  /* Start screen */
+  .start {
+    position: fixed;
+    left: var(--pad);
+    top: 50%;
+    translate: 0 -50%;
+    z-index: 30;
+    max-width: 560px;
+    background: var(--paper);
+    border: var(--line);
+    box-shadow: 10px 10px 0 var(--ink);
+    padding: 28px;
+    transition: opacity 0.5s, translate 0.6s cubic-bezier(0.7, 0, 0.2, 1);
+  }
+  .start:global(.gone) {
+    opacity: 0;
+    translate: -120% -50%;
+    pointer-events: none;
+  }
+  .start h1 {
+    font-size: clamp(56px, 8vw, 104px);
+    margin: 8px 0 16px;
+  }
+  .start .mono {
+    margin: 0;
+    color: var(--muted);
+  }
+  .start-sub {
+    font-size: 17px;
+    line-height: 1.4;
+    margin: 0 0 22px;
+  }
+
+  /* Panel footer: ride on without closing the panel */
+  .panel-nav {
+    display: flex;
+    gap: 8px;
+    padding: 12px 28px;
+    border-top: var(--line);
+    background: var(--paper);
+  }
+  .panel-nav button {
+    all: unset;
+    cursor: pointer;
+    padding: 12px 16px;
+    border: var(--line);
+    text-transform: uppercase;
+    font-size: 12px;
+  }
+  .panel-nav .next {
+    flex: 1;
+    text-align: right;
+    background: var(--ink);
+    color: var(--acid);
+  }
+  .panel-nav button:hover {
+    background: var(--acid);
+    color: var(--ink);
+  }
+  .panel-nav button:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+
+  /* No-WebGL fallback */
+  .no3d {
+    display: none;
+  }
+  :global(.no-webgl) .no3d {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: start;
+    gap: 16px;
+    padding: var(--pad);
+    background: var(--acid);
+  }
+  :global(.no-webgl) .no3d .display {
+    font-size: clamp(64px, 12vw, 160px);
+    margin: 0;
+  }
+  :global(.no-webgl) #scene,
+  :global(.no-webgl) .v4-ui,
+  :global(.no-webgl) .start {
+    display: none;
+  }
+
+  @media (max-width: 1100px) {
+    .dot-label {
+      display: none;
+    }
+  }
+  @media (max-width: 760px) {
+    .hud-name .mono {
+      display: none;
+    }
+    .hud-links {
+      flex-direction: column;
+      align-items: end;
+    }
+    .hud-links a {
+      padding: 9px 10px;
+      font-size: 11px;
+    }
+    .hud-bottom {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .speedo .display {
+      font-size: 44px;
+    }
+    .route {
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+    .route-dots {
+      order: -1;
+      width: 100%;
+      justify-content: space-between;
+    }
+    .route-dots button {
+      padding: 4px;
+    }
+    .route-step,
+    .route-auto {
+      padding: 12px !important;
+    }
+    .route-next {
+      flex: 1;
+      justify-content: center;
+    }
+    .start {
+      left: 12px;
+      right: 12px;
+      padding: 20px;
+    }
+    .start-sub {
+      font-size: 15px;
+    }
+    .panel-nav {
+      padding: 10px 18px;
+    }
+  }
+</style>
+
+<script>
+  import { initRide } from '../scripts/v4/main';
+
+  // The checkpoint order is defined once, in the route buttons rendered above.
+  const checkpoints = Array.from(document.querySelectorAll<HTMLElement>('.route-dots [data-go]')).map((b) => ({
+    key: b.dataset.key ?? '',
+    label: b.querySelector('.dot-label')?.textContent ?? '',
+  }));
+  initRide({ checkpoints });
+</script>

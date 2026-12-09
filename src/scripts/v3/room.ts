@@ -1,19 +1,8 @@
 import * as THREE from 'three';
+import { C, MEDAL, edgeMat, mesh, box, canvasTexture, bar } from '../three/kit';
+import { buildBike } from '../three/bike';
 
-/** Brand palette, shared with the 2D versions. */
-export const C = {
-  ink: 0x0a0a0a,
-  acid: 0xe9ff4d,
-  paper: 0xf2f0ea,
-  floor: 0x1c1b19,
-  wood: 0x8a6a4a,
-  woodDark: 0x5e4630,
-  grey: 0x9a988f,
-  cork: 0xb98b5a,
-  blue: 0x2f5bff,
-  red: 0xff4d3d,
-  green: 0x3e8e4f,
-};
+export { C };
 
 export type SectionKey = 'work' | 'about' | 'services' | 'experience' | 'stack' | 'awards' | 'contact';
 /** Clickable things: sections open the panel, 'lights' toggles the room lights. */
@@ -27,68 +16,6 @@ export interface Hotspot {
   edges: THREE.LineSegments[];
   /** Where the camera sits, and what it looks at, when this object is opened. */
   focus: { position: THREE.Vector3; target: THREE.Vector3 };
-}
-
-const edgeMat = new THREE.LineBasicMaterial({ color: C.ink });
-
-/** One shared material per colour keeps the number of GPU state changes low. */
-const materialCache = new Map<string, THREE.MeshStandardMaterial>();
-function flatMaterial(color: number, emissive: number) {
-  const key = `${color}-${emissive}`;
-  let mat = materialCache.get(key);
-  if (!mat) {
-    mat = new THREE.MeshStandardMaterial({ color, emissive, roughness: 0.85, metalness: 0, flatShading: true });
-    materialCache.set(key, mat);
-  }
-  return mat;
-}
-function texturedMaterial(map: THREE.Texture) {
-  return new THREE.MeshStandardMaterial({ map, roughness: 0.85, metalness: 0 });
-}
-
-/** A box/cylinder/etc. with flat shading, shadows and black outlines for the brutalist look. */
-function mesh(
-  geometry: THREE.BufferGeometry,
-  color: number,
-  opts: { edges?: boolean; parent?: THREE.Object3D; map?: THREE.Texture; emissive?: number } = {}
-) {
-  const m = new THREE.Mesh(geometry, opts.map ? texturedMaterial(opts.map) : flatMaterial(color, opts.emissive ?? 0));
-  // Only bigger objects cast shadows: small props add draw calls without visibly changing the shadows.
-  geometry.computeBoundingBox();
-  const size = geometry.boundingBox!.getSize(new THREE.Vector3());
-  m.castShadow = Math.max(size.x, size.y, size.z) > 0.6;
-  m.receiveShadow = true;
-  if (opts.edges !== false) {
-    const lines = new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 25), edgeMat);
-    lines.raycast = () => {};
-    m.add(lines);
-  }
-  opts.parent?.add(m);
-  return m;
-}
-
-const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
-
-/** A cylinder stretched between two points, used for the bike frame and lamp. */
-function bar(a: THREE.Vector3, b: THREE.Vector3, r: number, color: number, parent: THREE.Object3D) {
-  const dir = new THREE.Vector3().subVectors(b, a);
-  const m = mesh(new THREE.CylinderGeometry(r, r, dir.length(), 10), color, { edges: false, parent });
-  m.position.copy(a).addScaledVector(dir, 0.5);
-  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
-  return m;
-}
-
-/** Draws text onto a canvas and returns it as a texture. */
-function canvasTexture(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d')!;
-  draw(ctx);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
 }
 
 function hotspot(
@@ -129,16 +56,6 @@ export interface RoomData {
   experience: { company: string; years: string }[];
   services: string[];
   awards: { medal: 'gold' | 'silver' | 'bronze'; event: string; level: string; year?: string }[];
-}
-
-const MEDAL = { gold: 0xf2b632, silver: 0xc8ccd2, bronze: 0xc27a3a } as const;
-
-/** A flat side profile (x forward, y up) extruded to a given width and centred on z = 0. */
-function profile(points: [number, number][], width: number) {
-  const shape = new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y)));
-  const g = new THREE.ExtrudeGeometry(shape, { depth: width, bevelEnabled: false });
-  g.translate(0, 0, -width / 2);
-  return g;
 }
 
 export interface Room {
@@ -361,60 +278,8 @@ export function buildRoom(textures: { photo: THREE.Texture; firstProject: THREE.
   );
 
   /* ---------- Sport bike (About — off duty) ---------- */
-  // Low-poly superbike in a blue / white racing livery. x points forward, wheels sit on y = 0.
   const v = (x: number, y: number, z = 0) => new THREE.Vector3(x, y, z);
-  const RACE_BLUE = 0x1d3fd1;
-  const GOLD = 0xd6a536;
-  const bike = new THREE.Group();
-  const body = new THREE.Group(); // everything above the wheels: shakes when the bike "revs"
-  bike.add(body);
-  for (const x of [-1.15, 1.15]) {
-    const wheel = new THREE.Group();
-    mesh(new THREE.TorusGeometry(0.4, 0.12, 8, 24), C.ink, { edges: false, parent: wheel });
-    mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.1, 16), 0x2a2a2a, { edges: false, parent: wheel }).rotation.x = Math.PI / 2;
-    for (let k = 0; k < 5; k++) {
-      const spoke = mesh(box(0.05, 0.3, 0.06), GOLD, { edges: false, parent: wheel });
-      spoke.rotation.z = (k * Math.PI * 2) / 5;
-      spoke.translateY(0.15);
-    }
-    for (const z of [-0.09, 0.09]) {
-      const disc = mesh(new THREE.CylinderGeometry(x > 0 ? 0.25 : 0.18, x > 0 ? 0.25 : 0.18, 0.02, 14), C.grey, { edges: false, parent: wheel });
-      disc.rotation.x = Math.PI / 2;
-      disc.position.z = z;
-      if (x < 0) break; // a single smaller disc at the back
-    }
-    wheel.position.set(x, 0.52, 0);
-    bike.add(wheel);
-  }
-  // Front forks (gold) and swingarm
-  for (const z of [-0.13, 0.13]) {
-    bar(v(1.15, 0.52, z), v(0.72, 1.6, z), 0.055, GOLD, body);
-    bar(v(-1.15, 0.52, z), v(-0.25, 0.78, z), 0.06, 0x2a2a2a, body);
-  }
-  // Engine and exhaust
-  mesh(box(0.85, 0.55, 0.42), 0x2a2a2a, { parent: body }).position.set(0.05, 0.78, 0);
-  mesh(box(0.55, 0.2, 0.3), C.grey, { parent: body }).position.set(0.15, 0.42, 0);
-  bar(v(-0.45, 0.72, 0.24), v(-1.15, 1.0, 0.24), 0.1, C.grey, body);
-  // Bodywork: fairing, white side panel, tank, seat, tail and screen
-  mesh(profile([[1.02, 1.55], [0.9, 1.18], [0.4, 0.82], [-0.08, 0.72], [-0.12, 1.1], [0.38, 1.45], [0.76, 1.72]], 0.5), RACE_BLUE, { parent: body });
-  mesh(profile([[0.62, 1.3], [0.24, 0.98], [0.02, 0.98], [0.34, 1.32]], 0.52), C.paper, { parent: body });
-  mesh(profile([[0.46, 1.46], [-0.05, 1.64], [-0.46, 1.48], [-0.4, 1.18], [0.4, 1.18]], 0.56), RACE_BLUE, { parent: body });
-  mesh(profile([[-0.44, 1.46], [-0.96, 1.52], [-1.0, 1.43], [-0.44, 1.38]], 0.36), C.ink, { parent: body });
-  mesh(profile([[-0.42, 1.36], [-1.0, 1.43], [-1.5, 1.66], [-1.42, 1.5], [-0.62, 1.12]], 0.34), RACE_BLUE, { parent: body });
-  mesh(profile([[-1.1, 1.5], [-1.45, 1.63], [-1.43, 1.56], [-1.12, 1.45]], 0.36), C.paper, { parent: body });
-  mesh(profile([[0.74, 1.7], [0.46, 1.92], [0.38, 1.66]], 0.3), 0x22262e, { parent: body });
-  // Twin headlights: they light up at night and flash when the bike revs
-  const headlight = new THREE.MeshStandardMaterial({ color: 0xf2f0ea, emissive: 0xdfe8ff, emissiveIntensity: 0.2 });
-  for (const z of [-0.12, 0.12]) {
-    const lightMesh = new THREE.Mesh(box(0.06, 0.07, 0.13), headlight);
-    lightMesh.position.set(1.0, 1.43, z);
-    lightMesh.rotation.z = -0.5;
-    body.add(lightMesh);
-  }
-  // Clip-on handlebars, mirrors and a tail light
-  bar(v(0.66, 1.62, -0.36), v(0.66, 1.62, 0.36), 0.03, C.ink, body);
-  for (const z of [-0.32, 0.32]) mesh(box(0.06, 0.08, 0.14), C.ink, { parent: body }).position.set(0.68, 1.82, z);
-  mesh(box(0.05, 0.05, 0.16), C.red, { edges: false, emissive: 0x661010, parent: body }).position.set(-1.47, 1.58, 0);
+  const { group: bike, body, headlight } = buildBike();
   bike.position.set(1.7, 0, 1.0);
   bike.rotation.y = 0.55;
   root.add(bike);
