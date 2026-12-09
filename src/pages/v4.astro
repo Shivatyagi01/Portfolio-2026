@@ -61,6 +61,7 @@ const kickers = Object.fromEntries(checkpoints.map((c, i) => [c.key, `Checkpoint
         </ol>
         <button class="route-step route-next mono" type="button" data-step="1"><span data-next-label>Next</span> ›</button>
         <button class="route-auto mono" id="auto-btn" type="button" aria-pressed="false">Auto-ride</button>
+        <button class="route-auto mono" id="sound-btn" type="button" aria-pressed="false" aria-label="Engine sound" title="Engine sound (M)"><span class="sound-icon" aria-hidden="true">🔇</span><span class="sound-label">Sound off</span></button>
       </nav>
     </div>
   </div>
@@ -69,7 +70,10 @@ const kickers = Object.fromEntries(checkpoints.map((c, i) => [c.key, `Checkpoint
     <p class="mono">{checkpoints.length} checkpoints · one loop</p>
     <h1 class="display">Ride through<br />my work</h1>
     <p class="start-sub">Every hilltop is a part of my portfolio. Scroll or drag to ride: the bike moves only as far as you scroll. After the last hill, the road loops back to the first.</p>
-    <button class="btn" id="start-btn" type="button">Start the ride →</button>
+    <div class="start-actions">
+      <button class="btn" id="start-sound-btn" type="button">Start with sound 🔊</button>
+      <button class="btn ghost" id="start-btn" type="button">Start quietly →</button>
+    </div>
   </div>
 
   <ContentPanel kickers={kickers}>
@@ -262,35 +266,44 @@ const kickers = Object.fromEntries(checkpoints.map((c, i) => [c.key, `Checkpoint
     outline: 2px solid var(--acid);
     outline-offset: 2px;
   }
-  .route-step {
-    padding: 0 14px;
-    font-size: 18px !important;
-    display: flex !important;
+  .route .route-step,
+  .route .route-auto {
+    display: flex;
     align-items: center;
+    justify-content: center;
+    padding: 0 14px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .route .route-step {
+    font-size: 18px;
   }
   .route .route-next {
-    font-size: 12px;
+    font-size: 13px;
+    letter-spacing: 0.04em;
     gap: 8px;
+    padding: 0 18px;
     background: var(--acid);
     color: var(--ink);
   }
   .route .route-next:hover {
     background: var(--paper);
   }
-  .route-step:hover,
-  .route-auto:hover {
+  .route .route-step:hover,
+  .route .route-auto:hover {
     background: var(--paper);
-    color: var(--ink) !important;
+    color: var(--ink);
   }
-  .route-auto {
+  .route .route-auto {
     padding: 0 12px;
-    display: flex !important;
-    align-items: center;
     border-left: 1px solid #333;
   }
-  .route-auto[aria-pressed='true'] {
+  .sound-icon {
+    margin-right: 6px;
+  }
+  .route .route-auto[aria-pressed='true'] {
     background: var(--acid);
-    color: var(--ink) !important;
+    color: var(--ink);
   }
   .route-dots {
     list-style: none;
@@ -304,6 +317,8 @@ const kickers = Object.fromEntries(checkpoints.map((c, i) => [c.key, `Checkpoint
     align-items: center;
     gap: 4px;
     padding: 6px 8px;
+    min-width: 64px;
+    box-sizing: border-box;
   }
   .dot {
     display: grid;
@@ -358,6 +373,11 @@ const kickers = Object.fromEntries(checkpoints.map((c, i) => [c.key, `Checkpoint
   .start .mono {
     margin: 0;
     color: var(--muted);
+  }
+  .start-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
   }
   .start-sub {
     font-size: 17px;
@@ -457,14 +477,17 @@ const kickers = Object.fromEntries(checkpoints.map((c, i) => [c.key, `Checkpoint
     }
     .route-dots button {
       padding: 4px;
+      min-width: 0;
     }
-    .route-step,
-    .route-auto {
-      padding: 12px !important;
+    .route .route-step,
+    .route .route-auto {
+      padding: 12px;
     }
-    .route-next {
+    .route .route-next {
       flex: 1;
-      justify-content: center;
+    }
+    .sound-label {
+      display: none;
     }
     .start {
       left: 12px;

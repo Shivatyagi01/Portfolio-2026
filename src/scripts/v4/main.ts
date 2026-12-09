@@ -3,6 +3,7 @@ import { gsap } from 'gsap';
 import { C } from '../three/kit';
 import { buildBike } from '../three/bike';
 import { buildWorld, type CheckpointDef } from './world';
+import { createRideSound } from './sound';
 
 /*
  * /v4: ride the bike around a looping mountain road. Each summit is a checkpoint for one
@@ -32,6 +33,8 @@ export function initRide({ checkpoints: defs }: Options) {
     where: $('where'),
     nextLabel: $('next-label'),
     auto: $('auto-btn'),
+    sound: $('sound-btn'),
+    startSound: $('start-sound-btn'),
   };
   if (!canvas) return;
 
@@ -290,6 +293,7 @@ export function initRide({ checkpoints: defs }: Options) {
     openSection(cp.key);
     setWhere(k, null);
     gsap.to(heroTween, { v: 1, duration: reduced ? 0 : 1.8, ease: 'power2.inOut', overwrite: true });
+    sound.chime();
     if (!reduced) {
       gsap.fromTo(cp.marker.scale, { x: 1.8, y: 1.8, z: 1.8 }, { x: 1, y: 1, z: 1, duration: 1, ease: 'elastic.out(1, 0.4)' });
     }
@@ -371,6 +375,45 @@ export function initRide({ checkpoints: defs }: Options) {
     goToIndex(0);
   }
 
+  /* ---------- Sound ---------- */
+  // Off until asked for. The choice is remembered, but browsers only let audio start after a
+  // click or key press, so a remembered "on" waits for the first one.
+  const sound = createRideSound();
+  const SOUND_KEY = 'ride-sound';
+  function showSound(on: boolean) {
+    ui.sound?.setAttribute('aria-pressed', String(on));
+    const icon = ui.sound?.querySelector('.sound-icon');
+    const label = ui.sound?.querySelector('.sound-label');
+    if (icon) icon.textContent = on ? '🔊' : '🔇';
+    if (label) label.textContent = on ? 'Sound on' : 'Sound off';
+  }
+  async function setSound(on: boolean) {
+    const ok = await sound.setEnabled(on);
+    showSound(ok);
+    try {
+      localStorage.setItem(SOUND_KEY, ok ? '1' : '0');
+    } catch {}
+    return ok;
+  }
+  let wantSound = false;
+  try {
+    wantSound = localStorage.getItem(SOUND_KEY) === '1';
+  } catch {}
+  showSound(false);
+  if (wantSound) {
+    const unlock = (e: Event) => {
+      if ((e.target as HTMLElement | null)?.closest?.('#sound-btn, #start-sound-btn')) return;
+      setSound(true);
+      ['pointerdown', 'keydown'].forEach((t) => window.removeEventListener(t, unlock));
+    };
+    ['pointerdown', 'keydown'].forEach((t) => window.addEventListener(t, unlock));
+  }
+  ui.sound?.addEventListener('click', () => setSound(!sound.enabled));
+  ui.startSound?.addEventListener('click', async () => {
+    if (await setSound(true)) sound.rev();
+    window.setTimeout(start, reduced ? 0 : 600);
+  });
+
   /* ---------- Input ---------- */
   ui.startBtn?.addEventListener('click', start);
   document.querySelectorAll<HTMLElement>('[data-step]').forEach((b) =>
@@ -404,6 +447,7 @@ export function initRide({ checkpoints: defs }: Options) {
       if (started) go(-1);
     } else if (e.key === 'Enter' && !started) start();
     else if (e.key === 'Escape') closePanel();
+    else if (e.key === 'm' || e.key === 'M') setSound(!sound.enabled);
   });
 
   // Scroll over the scene (not over the panel, which scrolls its own content) moves the bike
@@ -499,7 +543,9 @@ export function initRide({ checkpoints: defs }: Options) {
       });
       world.clouds.rotation.y = time * 0.004;
     }
-    if (ui.speed) ui.speed.textContent = String(Math.min(299, Math.round(speed * 4))).padStart(3, '0');
+    const kmh = Math.min(299, Math.round(speed * 4));
+    sound.update(kmh, realDt);
+    if (ui.speed) ui.speed.textContent = String(kmh).padStart(3, '0');
 
     renderer.render(scene, camera);
     requestAnimationFrame(render);
@@ -507,6 +553,7 @@ export function initRide({ checkpoints: defs }: Options) {
 
   document.addEventListener('visibilitychange', () => {
     running = !document.hidden;
+    sound.pause(document.hidden);
     if (running && world) {
       clock.getDelta();
       render();
