@@ -35,7 +35,10 @@ const nav = [
           <span class="mono">{profile.role} — {profile.location}</span>
         </span>
       </a>
-      <a class="hud-classic mono" href="/v2">Classic site →</a>
+      <div class="hud-links">
+        <a class="hud-classic hud-ride mono" href="/v4">Take a ride 🏍</a>
+        <a class="hud-classic mono" href="/v2">Classic site →</a>
+      </div>
     </header>
 
     <p class="hint mono" id="hint">Drag to look around · Click the glowing objects · Click the lamp for lights</p>
@@ -201,6 +204,16 @@ const nav = [
     text-decoration: none;
     box-shadow: 5px 5px 0 var(--ink);
   }
+  .hud-links {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .hud-ride {
+    background: var(--acid);
+    color: var(--ink);
+  }
   .hud-classic:hover {
     background: var(--paper);
     color: var(--ink);
@@ -287,6 +300,9 @@ const nav = [
     .hud-classic {
       padding: 12px;
       font-size: 11px;
+    }
+    .hud-links {
+      gap: 8px;
     }
     .hint {
       font-size: 11px;
