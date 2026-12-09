@@ -1,1024 +1,720 @@
 ---
 import Base from '../layouts/Base.astro';
-import { profile, projects, experience, tech, services, process, faqs } from '../data/site';
+import { profile, projects, experience, tech, services, process, awards } from '../data/site';
 
 const pad = (n: number) => String(n).padStart(2, '0');
-const ticker = ['Web developer', 'WordPress', 'React', 'JavaScript', 'UI design', 'Based in Delhi', 'Open to remote'];
+const nav = [
+  { key: 'work', label: 'Projects' },
+  { key: 'about', label: 'About' },
+  { key: 'services', label: 'Services' },
+  { key: 'experience', label: 'Experience' },
+  { key: 'stack', label: 'Stack' },
+  { key: 'awards', label: 'Awards' },
+  { key: 'contact', label: 'Contact' },
+];
 ---
 
 <Base>
-  <!-- NAV -->
-  <header class="nav">
-    <a href="#top" class="logo display" aria-label="Back to top">SK<span>®</span></a>
-    <nav aria-label="Main">
-      <a href="#work">Work</a>
-      <a href="#about">About</a>
-      <a href="#services">Services</a>
-      <a href="#contact">Contact</a>
-    </nav>
-    <div class="nav-status mono">
-      <span class="dot" aria-hidden="true"></span>
-      <span>Available</span>
-      <span class="clock" id="clock">Delhi --:--</span>
-    </div>
-  </header>
+  <!-- LOADER -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="mono loader-top"><span>Shivam Kumar</span><span>Building the room…</span></div>
+    <div class="display loader-pct"><span id="loader-pct">000</span><small>%</small></div>
+    <div class="loader-track"><span id="loader-bar"></span></div>
+  </div>
 
-  <main id="top">
-    <!-- HERO -->
-    <section class="hero">
-      <div class="hero-meta mono">
-        <span>(Portfolio ©2026)</span>
-        <span>{profile.role} — {profile.stack}</span>
-        <span>{profile.location}</span>
-      </div>
+  <canvas id="scene" aria-label="A 3D model of Shivam's room. Click objects to explore the portfolio, or use the buttons below."></canvas>
 
-      <h1 class="hero-name display">
-        <span class="line"><span class="word">{profile.first}</span></span>
-        <span class="line row2">
-          <span class="word">{profile.last}</span>
-          <span class="sticker" aria-hidden="true">
-            <span class="sticker-photo"><img src="/img/shiva.webp" alt="" width="400" height="600" /></span>
-            <span class="mono">Hi! ✌</span>
-          </span>
+  <div class="tooltip mono" id="tooltip" aria-hidden="true"></div>
+
+  <!-- HUD -->
+  <div class="v3-ui">
+    <header class="hud-top">
+      <a class="hud-name" href="/" aria-label="Shivam Kumar, reload room">
+        <span class="hud-logo display">SK</span>
+        <span>
+          <strong>{profile.first} {profile.last}</strong>
+          <span class="mono">{profile.role} — {profile.location}</span>
         </span>
-      </h1>
+      </a>
+      <a class="hud-classic mono" href="/v2">Classic site →</a>
+    </header>
 
-      <div class="hero-foot">
-        <p class="hero-lede">
-          I turn designs into websites that <mark>feel good to use</mark> — not just ones that look right in a screenshot.
-        </p>
-        <div class="hero-ctas">
-          <a class="btn" href="#work">See the work ↓</a>
-          <a class="btn ghost" href={profile.resume} target="_blank" rel="noopener">Resume ↗</a>
-        </div>
-      </div>
-    </section>
+    <p class="hint mono" id="hint">Drag to look around · Click the glowing objects · Click the lamp for lights</p>
 
-    <!-- MARQUEE -->
-    <div class="marquee" aria-hidden="true">
-      <div class="marquee-track">
-        {[0, 1].map(() => (
-          <div class="marquee-group">
-            {ticker.map((t) => (
-              <span>{t} <b>✦</b></span>
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
+    <nav class="hud-nav" aria-label="Portfolio sections">
+      <button class="hud-home mono" id="home-btn" type="button" aria-label="Back to the full room">⌂</button>
+      {nav.map((n) => <button class="mono" type="button" data-open={n.key}>{n.label}</button>)}
+      <button class="hud-lights mono" id="lights-btn" type="button" aria-pressed="false" aria-label="Turn the lights off">💡</button>
+    </nav>
+  </div>
 
-    <!-- ABOUT -->
-    <section class="about" id="about">
-      <p class="label mono">(01) About</p>
-      <p class="about-big">
-        Hey, I'm Shivam — a web developer in Delhi who builds mostly with <u>WordPress</u>, and <u>React</u> when the
-        project calls for it. Most of my work is for agencies and international clients: sites that need to hold up
-        under <mark>real traffic</mark>, not just demo well.
-      </p>
-      <div class="about-grid">
-        <figure class="about-photo">
-          <img src="/img/about.webp" alt="Shivam Kumar" loading="lazy" />
-          <figcaption class="mono">Fig. 01 — Off duty: bikes and new tech</figcaption>
-        </figure>
-        <div class="stats">
-          <div class="stat"><span class="display" data-count="2021" data-from="2000">2021</span><span class="mono">Building for the web since</span></div>
-          <div class="stat"><span class="display" data-count={projects.length}>{pad(projects.length)}</span><span class="mono">Live projects below</span></div>
-          <div class="stat"><span class="display" data-count={experience.length}>{pad(experience.length)}</span><span class="mono">Studios and agencies</span></div>
-          <div class="stat acid"><span class="display">Open</span><span class="mono">To full-time and remote roles</span></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- WORK -->
-    <section class="work" id="work">
-      <div class="section-head">
-        <h2 class="display">Selected<br />work</h2>
-        <p class="mono">({pad(projects.length)}) Projects — hover to preview</p>
-      </div>
-      <ol class="work-list">
-        {projects.map((p, i) => (
-          <li>
-            <a href={p.url} target="_blank" rel="noopener" class="work-row" data-img={p.img}>
-              <span class="work-num mono">{pad(i + 1)}</span>
-              <span class="work-name display">{p.name}</span>
-              <span class="work-meta mono">
-                <span>{p.type}</span>
-                <span class="tag">{p.tech}</span>
-              </span>
-              <span class="work-arrow" aria-hidden="true">↗</span>
-              <img class="work-thumb" src={p.img} alt={`${p.name} website screenshots`} loading="lazy" />
-            </a>
-          </li>
-        ))}
-      </ol>
-      <div class="work-preview" id="preview" aria-hidden="true"><img alt="" /></div>
-    </section>
-
-    <!-- EXPERIENCE + STACK -->
-    <section class="exp">
-      <div class="exp-col">
-        <p class="label mono">(02) Experience</p>
-        <ul class="exp-list">
-          {experience.map((e) => (
+  <!-- CONTENT PANEL -->
+  <aside class="panel" id="panel" aria-hidden="true" aria-label="Portfolio details">
+    <button class="panel-close" id="panel-close" type="button" aria-label="Close">✕</button>
+    <div class="panel-body">
+      <section data-section="work" hidden>
+        <p class="mono kicker">(01) Projects — on the monitor</p>
+        <h2 class="display">Things I've built</h2>
+        <ul class="proj-list">
+          {projects.map((p, i) => (
             <li>
-              <span class="exp-co">{e.company}</span>
-              <span class="mono">{e.role}</span>
-              <span class="mono exp-yr">{e.years}</span>
+              <a href={p.url} target="_blank" rel="noopener" class="proj">
+                <img src={p.img} alt={`${p.name} website screenshots`} loading="lazy" />
+                <span class="proj-info">
+                  <span class="mono">{pad(i + 1)}</span>
+                  <strong>{p.name}</strong>
+                  <span class="mono proj-meta">{p.type} · {p.tech}</span>
+                </span>
+                <span class="proj-arrow" aria-hidden="true">↗</span>
+              </a>
             </li>
           ))}
         </ul>
-      </div>
-      <div class="exp-col">
-        <p class="label mono">(03) Stack</p>
-        <ul class="stack">
+      </section>
+
+      <section data-section="about" hidden>
+        <p class="mono kicker">(02) About — the photo and the bike</p>
+        <h2 class="display">Hey, I'm Shivam</h2>
+        <img class="about-img" src="/img/shiva.webp" alt="Shivam Kumar" loading="lazy" />
+        <p class="lead">
+          A web developer in Delhi who builds mostly with WordPress, and React when the project calls for it. Most of
+          my work is for agencies and international clients: sites that need to hold up under real traffic, not just
+          demo well.
+        </p>
+        <p>
+          I turn designs into websites that feel good to use — not just ones that look right in a screenshot. Off
+          duty it's bikes and whatever new tech just came out.
+        </p>
+        <div class="stats">
+          <div><span class="display">2021</span><span class="mono">Building since</span></div>
+          <div><span class="display">{pad(projects.length)}</span><span class="mono">Live projects</span></div>
+          <div><span class="display">{pad(experience.length)}</span><span class="mono">Studios</span></div>
+        </div>
+        <a class="btn" href={profile.resume} target="_blank" rel="noopener">Download resume ↗</a>
+      </section>
+
+      <section data-section="services" hidden>
+        <p class="mono kicker">(03) Services — the poster</p>
+        <h2 class="display">What I do</h2>
+        <ol class="svc-list">
+          {services.map((s, i) => (
+            <li>
+              <span class="mono">{pad(i + 1)}</span>
+              <div><h3>{s.title}</h3><p>{s.body}</p></div>
+            </li>
+          ))}
+        </ol>
+        <h3 class="sub mono">How I work</h3>
+        <ol class="proc-list">
+          {process.map((s, i) => (
+            <li><strong>{pad(i + 1)} {s.title}</strong> — {s.body}</li>
+          ))}
+        </ol>
+      </section>
+
+      <section data-section="experience" hidden>
+        <p class="mono kicker">(04) Experience — the corkboard</p>
+        <h2 class="display">Where I've been</h2>
+        <ul class="exp-list">
+          {experience.map((e) => (
+            <li>
+              <span class="mono exp-yr">{e.years}</span>
+              <strong>{e.company}</strong>
+              <span class="mono">{e.role}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section data-section="stack" hidden>
+        <p class="mono kicker">(05) Stack — the bookshelf</p>
+        <h2 class="display">My toolkit</h2>
+        <ul class="tags">
           {tech.map((t) => <li>{t}</li>)}
         </ul>
-      </div>
-    </section>
+      </section>
 
-    <!-- SERVICES -->
-    <section class="services" id="services">
-      <div class="section-head inverse">
-        <h2 class="display">What I<br />do</h2>
-        <p class="mono">(04) Services</p>
-      </div>
-      <div class="services-grid">
-        {services.map((s, i) => (
-          <article class="service">
-            <span class="mono">{pad(i + 1)}</span>
-            <h3 class="display">{s.title}</h3>
-            <p>{s.body}</p>
-          </article>
-        ))}
-      </div>
-    </section>
+      <section data-section="awards" hidden>
+        <p class="mono kicker">(06) Awards — the medal wall</p>
+        <h2 class="display">Medals &amp; awards</h2>
+        <p class="lead">Not everything I am proud of happened at a desk.</p>
+        <ul class="award-list">
+          {awards.map((a) => (
+            <li>
+              <span class={`medal medal-${a.medal}`} aria-hidden="true"></span>
+              <span class="award-info">
+                <span class="mono">{a.medal} medal{a.year ? ` · ${a.year}` : ''}</span>
+                <strong>{a.event}</strong>
+                <span class="mono award-level">{a.level}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-    <!-- PROCESS -->
-    <section class="process">
-      <p class="label mono">(05) Process</p>
-      <p class="process-intro">
-        It starts with the client's goals, audience and brand. Research on trends, competitors and references shapes
-        the approach, then the idea comes to life as a working site.
-      </p>
-      <ol class="steps">
-        {process.map((s, i) => (
-          <li class="step">
-            <span class="step-num display">{pad(i + 1)}</span>
-            <h3>{s.title}</h3>
-            <p>{s.body}</p>
-          </li>
-        ))}
-      </ol>
-    </section>
-
-    <!-- FAQ -->
-    <section class="faq" id="faq">
-      <div class="faq-head">
-        <p class="label mono">(06) FAQ</p>
-        <h2 class="display">Good<br />questions</h2>
-      </div>
-      <div class="faq-list">
-        {faqs.map((f, i) => (
-          <details class="faq-item" open={i === 0}>
-            <summary>
-              <span class="mono">{pad(i + 1)}</span>
-              <span class="faq-q">{f.q}</span>
-              <span class="faq-icon" aria-hidden="true">+</span>
-            </summary>
-            <p>{f.a}</p>
-          </details>
-        ))}
-      </div>
-    </section>
-
-    <!-- CONTACT -->
-    <section class="contact" id="contact">
-      <p class="label mono">(07) Contact — open to full-time and freelance</p>
-      <a class="contact-big display" href={`mailto:${profile.email}`}>
-        <span>Let's</span>
-        <span>talk ↗</span>
-      </a>
-      <div class="contact-grid">
-        <div><span class="mono">Email</span><a href={`mailto:${profile.email}`}>{profile.email}</a></div>
-        <div><span class="mono">Phone</span><a href={`tel:${profile.phone.replace(/-/g, '')}`}>{profile.phone}</a></div>
-        <div><span class="mono">Based in</span><span>{profile.location}</span></div>
-        <div>
-          <span class="mono">Elsewhere</span>
-          <span class="socials">
-            <a href={profile.github} target="_blank" rel="noopener">GitHub ↗</a>
-            <a href={profile.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a>
-          </span>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <footer class="footer">
-    <p class="footer-name display" aria-hidden="true">Shivam Kumar</p>
-    <div class="footer-row mono">
-      <span>© 2026 Shivam Kumar</span>
-      <span>Built with Astro</span>
-      <a href="#top">Back to top ↑</a>
+      <section data-section="contact" hidden>
+        <p class="mono kicker">(07) Contact — the phone</p>
+        <h2 class="display">Let's talk</h2>
+        <p class="lead">Open to full-time and freelance work. Reach out directly or connect on LinkedIn.</p>
+        <a class="btn" href={`mailto:${profile.email}`}>{profile.email} ↗</a>
+        <dl class="contact-list">
+          <div><dt class="mono">Phone</dt><dd><a href={`tel:${profile.phone.replace(/-/g, '')}`}>{profile.phone}</a></dd></div>
+          <div><dt class="mono">Based in</dt><dd>{profile.location}</dd></div>
+          <div><dt class="mono">GitHub</dt><dd><a href={profile.github} target="_blank" rel="noopener">Shivatyagi01 ↗</a></dd></div>
+          <div><dt class="mono">LinkedIn</dt><dd><a href={profile.linkedin} target="_blank" rel="noopener">shivatyagi01 ↗</a></dd></div>
+        </dl>
+      </section>
     </div>
-  </footer>
+  </aside>
+
+  <!-- Shown only when the browser can't do 3D -->
+  <div class="no3d">
+    <p class="display">No 3D here</p>
+    <p>Your browser can't show the 3D room. The full portfolio is on the classic site.</p>
+    <a class="btn" href="/v2">Open the classic site →</a>
+  </div>
 </Base>
 
 <style>
-  /* ---------- NAV ---------- */
-  .nav {
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-    align-items: center;
-    padding: 12px var(--pad);
-    background: var(--paper);
-    border-bottom: var(--line);
-  }
-  .logo {
-    font-size: 28px;
-    text-decoration: none;
-  }
-  .logo span {
-    font-family: var(--sans);
-    font-size: 12px;
-    vertical-align: top;
-  }
-  .nav nav {
-    display: flex;
-    gap: 4px;
-  }
-  .nav nav a {
-    font-family: var(--mono);
-    font-size: 13px;
-    text-transform: uppercase;
-    text-decoration: none;
-    padding: 6px 12px;
-    border: 2px solid transparent;
-  }
-  .nav nav a:hover {
-    border-color: var(--ink);
-    background: var(--acid);
-  }
-  .nav-status {
-    justify-self: end;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-  .dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: #1fd655;
-    border: 2px solid var(--ink);
-    animation: pulse 1.6s infinite;
-  }
-  @keyframes pulse {
-    50% {
-      transform: scale(0.6);
-    }
-  }
-  .clock {
-    padding-left: 10px;
-    border-left: var(--line);
-  }
-
-  /* ---------- HERO ---------- */
-  .hero {
-    background: var(--acid);
-    padding: var(--pad);
-    padding-top: clamp(20px, 3vw, 32px);
-    border-bottom: var(--line);
-  }
-  .hero-meta {
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .hero-name {
-    font-size: clamp(88px, 21vw, 360px);
-    margin: clamp(16px, 3vw, 40px) 0 clamp(16px, 2vw, 28px);
-  }
-  :global(.js) .hero-name {
-    visibility: hidden;
-  }
-  .hero-name .line {
-    display: block;
-  }
-  .hero-name .word {
-    display: inline-block;
-  }
-  .hero-name .row2 {
-    display: flex;
-    align-items: center;
-    gap: 3vw;
-  }
-  .sticker {
-    position: relative;
-    flex: none;
-    width: clamp(110px, 17vw, 270px);
-    border: var(--line);
-    background: var(--paper);
-    padding: 6px 6px 0;
-    transform: rotate(-6deg);
-    box-shadow: 6px 6px 0 var(--ink);
-    transition: scale 0.3s;
-  }
-  .sticker:hover {
-    scale: 1.08;
-  }
-  .sticker-photo {
-    display: block;
+  :global(html),
+  :global(body) {
+    height: 100%;
     overflow: hidden;
-    aspect-ratio: 2 / 1;
+    background: var(--acid);
   }
-  .sticker img {
+  #scene {
+    position: fixed;
+    inset: 0;
     width: 100%;
     height: 100%;
-    object-fit: cover;
-    object-position: 50% 12%;
-    /* Zoom toward the face (about 36% across the photo) and centre it. */
-    scale: 1.6;
-    translate: 14% 0;
-    transform-origin: 36% 56%;
-    filter: grayscale(1) contrast(1.15);
-  }
-  .sticker .mono {
     display: block;
-    padding: 4px 0 6px;
-    text-align: center;
-    font-size: clamp(10px, 1vw, 13px);
+    cursor: grab;
+    touch-action: none;
   }
-  .hero-foot {
-    display: flex;
-    justify-content: space-between;
-    align-items: end;
-    gap: 24px;
-    flex-wrap: wrap;
-  }
-  .hero-lede {
-    max-width: 30ch;
-    font-size: clamp(20px, 2.2vw, 30px);
-    line-height: 1.2;
-    font-weight: 500;
-    margin: 0;
-  }
-  mark {
-    background: var(--ink);
-    color: var(--acid);
-    padding: 0 0.15em;
-  }
-  .hero-ctas {
-    display: flex;
-    gap: 14px;
-    flex-wrap: wrap;
+  #scene:active {
+    cursor: grabbing;
   }
 
-  /* ---------- MARQUEE ---------- */
-  .marquee {
+  /* Loader */
+  .loader {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--pad);
     background: var(--ink);
     color: var(--acid);
-    overflow: hidden;
-    border-bottom: var(--line);
   }
-  .marquee-track {
+  .loader-top {
     display: flex;
-    width: max-content;
-    animation: scroll 28s linear infinite;
-  }
-  .marquee-group {
-    display: flex;
-  }
-  .marquee span {
-    font-family: var(--display);
-    text-transform: uppercase;
-    font-size: clamp(28px, 4vw, 56px);
-    padding: 10px 0 8px;
-    white-space: nowrap;
-  }
-  .marquee b {
-    font-weight: 400;
-    margin: 0 0.5em;
+    justify-content: space-between;
     color: var(--paper);
   }
-  @keyframes scroll {
-    to {
-      transform: translateX(-50%);
-    }
+  .loader-pct {
+    font-size: clamp(120px, 28vw, 420px);
+    line-height: 0.8;
+    align-self: end;
   }
-
-  /* ---------- SHARED ---------- */
-  .label {
-    margin: 0 0 24px;
+  .loader-pct small {
+    font-size: 0.3em;
   }
-  .section-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: end;
-    gap: 16px;
-    padding: var(--pad);
-    border-bottom: var(--line);
+  .loader-track {
+    height: 6px;
+    background: #2a2a2a;
   }
-  .section-head h2 {
-    font-size: clamp(64px, 13vw, 200px);
-  }
-  .section-head p {
-    margin: 0;
-    text-align: right;
-  }
-
-  /* ---------- ABOUT ---------- */
-  .about {
-    padding: clamp(48px, 8vw, 120px) var(--pad);
-    border-bottom: var(--line);
-  }
-  .about-big {
-    font-size: clamp(28px, 4.2vw, 64px);
-    line-height: 1.08;
-    font-weight: 500;
-    letter-spacing: -0.02em;
-    margin: 0 0 clamp(40px, 6vw, 80px);
-    max-width: 1300px;
-  }
-  .about-big u {
-    text-decoration-thickness: 4px;
-    text-underline-offset: 6px;
-  }
-  .about-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-    gap: clamp(20px, 3vw, 40px);
-  }
-  .about-photo {
-    margin: 0;
-    border: var(--line);
-    background: var(--ink);
-  }
-  .about-photo img {
-    width: 100%;
+  .loader-track span {
+    display: block;
     height: 100%;
-    max-height: 520px;
-    object-fit: cover;
-    filter: grayscale(1);
-    transition: filter 0.4s;
-  }
-  .about-photo:hover img {
-    filter: none;
-  }
-  .about-photo figcaption {
-    background: var(--paper);
-    border-top: var(--line);
-    padding: 8px 12px;
-  }
-  .stats {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    border: var(--line);
-  }
-  .stat {
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 16px;
-    padding: clamp(16px, 2vw, 28px);
-    min-height: 180px;
-  }
-  .stat:nth-child(odd) {
-    border-right: var(--line);
-  }
-  .stat:nth-child(-n + 2) {
-    border-bottom: var(--line);
-  }
-  .stat .display {
-    font-size: clamp(56px, 7vw, 112px);
-  }
-  .stat.acid {
     background: var(--acid);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s;
   }
 
-  /* ---------- WORK ---------- */
-  .work {
-    border-bottom: var(--line);
-  }
-  .work-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-  .work-row {
-    position: relative;
-    display: grid;
-    grid-template-columns: 60px minmax(0, 1fr) auto 60px;
-    align-items: center;
-    gap: 20px;
-    padding: clamp(14px, 1.8vw, 24px) var(--pad);
-    border-bottom: var(--line);
-    text-decoration: none;
-    overflow: hidden;
-    isolation: isolate;
-  }
-  .work-row::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: var(--ink);
-    transform: scaleY(0);
-    transform-origin: bottom;
-    transition: transform 0.35s cubic-bezier(0.7, 0, 0.2, 1);
-    z-index: -1;
-  }
-  .work-row:hover::before,
-  .work-row:focus-visible::before {
-    transform: scaleY(1);
-  }
-  .work-row:hover,
-  .work-row:focus-visible {
-    color: var(--acid);
-  }
-  .work-name {
-    font-size: clamp(36px, 6.5vw, 104px);
-    line-height: 0.95;
-    transition: translate 0.35s cubic-bezier(0.7, 0, 0.2, 1);
-  }
-  .work-row:hover .work-name {
-    translate: 16px 0;
-  }
-  .work-meta {
-    display: flex;
-    flex-direction: column;
-    align-items: end;
-    gap: 6px;
-    text-align: right;
-  }
-  .tag {
-    border: 2px solid currentColor;
-    padding: 2px 8px;
-  }
-  .work-arrow {
-    font-size: clamp(28px, 3vw, 48px);
-    justify-self: end;
-    transition: rotate 0.3s;
-  }
-  .work-row:hover .work-arrow {
-    rotate: 45deg;
-  }
-  .work-thumb {
-    display: none;
-  }
-  .work-preview {
+  /* Tooltip */
+  .tooltip {
     position: fixed;
     top: 0;
     left: 0;
-    width: clamp(280px, 28vw, 440px);
-    aspect-ratio: 5 / 3;
-    border: 3px solid var(--acid);
-    box-shadow: 8px 8px 0 var(--acid);
+    z-index: 30;
     pointer-events: none;
-    z-index: 40;
-    visibility: hidden;
-    opacity: 0;
     background: var(--ink);
+    color: var(--acid);
+    padding: 8px 12px;
+    opacity: 0;
+    transition: opacity 0.15s;
   }
-  .work-preview img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
+  .tooltip:global(.on) {
+    opacity: 1;
   }
 
-  /* ---------- EXPERIENCE ---------- */
-  .exp {
+  /* HUD */
+  .v3-ui {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--pad);
+  }
+  .v3-ui > * {
+    pointer-events: auto;
+  }
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: 16px;
+    pointer-events: none;
+  }
+  .hud-top > * {
+    pointer-events: auto;
+  }
+  .hud-name {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    background: var(--paper);
+    border: var(--line);
+    padding: 8px 14px 8px 8px;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .hud-logo {
     display: grid;
-    grid-template-columns: 1.3fr 1fr;
-    border-bottom: var(--line);
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: var(--ink);
+    color: var(--acid);
+    font-size: 22px;
   }
-  .exp-col {
-    padding: clamp(40px, 6vw, 80px) var(--pad);
+  .hud-name strong {
+    display: block;
+    font-size: 18px;
+    letter-spacing: -0.01em;
   }
-  .exp-col + .exp-col {
-    border-left: var(--line);
+  .hud-name .mono {
+    font-size: 11px;
+    color: var(--muted);
   }
-  .exp-list {
+  .hud-classic {
+    background: var(--ink);
+    color: var(--acid);
+    border: var(--line);
+    padding: 14px 18px;
+    text-decoration: none;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .hud-classic:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .hint {
+    align-self: center;
+    margin: auto 0 14px;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 8px 14px;
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+  .hint:global(.hide) {
+    opacity: 0;
+  }
+  .hud-nav {
+    align-self: center;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    background: var(--ink);
+    border: var(--line);
+    padding: 6px;
+    box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.25);
+  }
+  .hud-nav button {
+    all: unset;
+    cursor: pointer;
+    color: var(--paper);
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 13px;
+    text-transform: uppercase;
+  }
+  .hud-nav button:hover,
+  .hud-nav button:global(.active) {
+    background: var(--acid);
+    color: var(--ink);
+  }
+  .hud-nav button:focus-visible {
+    outline: 2px solid var(--acid);
+    outline-offset: 2px;
+  }
+  .hud-lights[aria-pressed='true'] {
+    background: var(--acid) !important;
+    color: var(--ink) !important;
+  }
+
+  .award-list {
     list-style: none;
-    margin: 0;
+    margin: 24px 0 0;
     padding: 0;
+  }
+  .award-list li {
+    display: grid;
+    grid-template-columns: 84px 1fr;
+    gap: 18px;
+    align-items: center;
+    padding: 18px 0;
     border-top: var(--line);
   }
-  .exp-list li {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 4px 16px;
-    padding: 18px 0;
-    border-bottom: var(--line);
-  }
-  .exp-co {
-    font-size: clamp(22px, 2.2vw, 32px);
-    font-weight: 700;
-    letter-spacing: -0.02em;
-  }
-  .exp-yr {
-    grid-row: 1 / span 2;
-    grid-column: 2;
-    align-self: center;
-    background: var(--acid);
+  .medal {
+    width: 84px;
+    height: 84px;
+    border-radius: 50%;
     border: var(--line);
-    padding: 4px 10px;
+    box-shadow: inset 0 0 0 8px rgba(0, 0, 0, 0.12), 4px 4px 0 var(--ink);
   }
-  .stack {
+  .medal-gold { background: #f2b632; }
+  .medal-silver { background: #c8ccd2; }
+  .medal-bronze { background: #c27a3a; }
+  .award-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .award-info .mono:first-child {
+    justify-self: start;
+    align-self: start;
+    background: var(--ink);
+    color: var(--acid);
+    padding: 3px 8px;
+    text-transform: uppercase;
+  }
+  .award-info strong {
+    font-family: var(--display);
+    font-weight: 400;
+    text-transform: uppercase;
+    font-size: 40px;
+    line-height: 1;
+  }
+  .award-level {
+    color: var(--muted);
+  }
+
+  .hud-home {
+    font-size: 18px !important;
+  }
+
+  /* Panel */
+  .panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    width: min(520px, 100%);
+    background: var(--paper);
+    border-left: var(--line);
+    transform: translateX(105%);
+    transition: transform 0.55s cubic-bezier(0.7, 0, 0.2, 1);
+    display: flex;
+    flex-direction: column;
+  }
+  .panel:global(.open) {
+    transform: none;
+  }
+  .panel-close {
+    all: unset;
+    cursor: pointer;
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: var(--ink);
+    color: var(--acid);
+    font-size: 18px;
+  }
+  .panel-close:hover {
+    background: var(--acid);
+    color: var(--ink);
+    outline: 2px solid var(--ink);
+  }
+  .panel-close:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .panel-body {
+    overflow-y: auto;
+    padding: 28px 28px 48px;
+    overscroll-behavior: contain;
+  }
+  .kicker {
+    color: var(--muted);
+    margin: 0 0 10px;
+    padding-right: 52px;
+  }
+  .panel h2 {
+    font-size: clamp(48px, 7vw, 76px);
+    margin-bottom: 24px;
+  }
+  .lead {
+    font-size: 20px;
+    line-height: 1.35;
+    font-weight: 500;
+  }
+
+  .proj-list,
+  .svc-list,
+  .exp-list,
+  .tags,
+  .proc-list {
     list-style: none;
     margin: 0;
     padding: 0;
+  }
+  .proj {
+    display: grid;
+    grid-template-columns: 120px 1fr auto;
+    gap: 14px;
+    align-items: center;
+    padding: 10px 0;
+    border-top: var(--line);
+    text-decoration: none;
+  }
+  .proj img {
+    width: 120px;
+    aspect-ratio: 5 / 3;
+    object-fit: cover;
+    border: var(--line);
+  }
+  .proj-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .proj-info strong {
+    font-family: var(--display);
+    font-weight: 400;
+    text-transform: uppercase;
+    font-size: 24px;
+    line-height: 1;
+  }
+  .proj-meta {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .proj-arrow {
+    font-size: 24px;
+    transition: rotate 0.2s;
+  }
+  .proj:hover {
+    background: var(--acid);
+  }
+  .proj:hover .proj-arrow {
+    rotate: 45deg;
+  }
+
+  .about-img {
+    width: 100%;
+    max-height: 340px;
+    object-fit: cover;
+    object-position: 50% 20%;
+    border: var(--line);
+    filter: grayscale(1);
+  }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: var(--line);
+    border-bottom: var(--line);
+    margin: 24px 0;
+  }
+  .stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 0;
+  }
+  .stats > div + div {
+    border-left: var(--line);
+    padding-left: 14px;
+  }
+  .stats .display {
+    font-size: 48px;
+  }
+
+  .svc-list li {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    gap: 12px;
+    padding: 16px 0;
+    border-top: var(--line);
+  }
+  .svc-list h3 {
+    font-family: var(--display);
+    font-weight: 400;
+    text-transform: uppercase;
+    font-size: 28px;
+    line-height: 1;
+    margin: 0 0 6px;
+  }
+  .svc-list p {
+    margin: 0;
+    color: var(--muted);
+  }
+  .sub {
+    margin: 28px 0 10px;
+    font-size: 13px;
+    font-weight: 400;
+  }
+  .proc-list li {
+    padding: 8px 0;
+    border-top: 1px solid #cfccc2;
+    font-size: 15px;
+  }
+
+  .exp-list li {
+    display: grid;
+    gap: 4px;
+    padding: 18px 0;
+    border-top: var(--line);
+  }
+  .exp-list strong {
+    font-family: var(--display);
+    font-weight: 400;
+    text-transform: uppercase;
+    font-size: 34px;
+    line-height: 1;
+  }
+  .exp-yr {
+    justify-self: start;
+    background: var(--ink);
+    color: var(--acid);
+    padding: 3px 8px;
+  }
+
+  .tags {
     display: flex;
     flex-wrap: wrap;
     gap: 10px;
   }
-  .stack li {
-    font-family: var(--mono);
-    font-size: 14px;
+  .tags li {
+    font-family: var(--display);
     text-transform: uppercase;
+    font-size: 28px;
+    line-height: 1;
     border: var(--line);
-    padding: 10px 14px;
-    background: var(--paper);
-    transition: rotate 0.15s, scale 0.15s, background 0.15s;
-    cursor: default;
+    padding: 10px 16px 8px;
   }
-  .stack li:hover {
-    background: var(--acid);
-    rotate: -3deg;
-    scale: 1.06;
-  }
-
-  /* ---------- SERVICES ---------- */
-  .services {
-    background: var(--ink);
-    color: var(--paper);
-    border-bottom: var(--line);
-  }
-  .section-head.inverse {
-    border-color: var(--paper);
-    border-bottom-width: 2px;
-    border-bottom-style: solid;
-  }
-  .section-head.inverse h2 {
-    color: var(--acid);
-  }
-  .services-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-  .service {
-    padding: clamp(24px, 3vw, 40px) var(--pad);
-    border-right: 2px solid #333;
-    min-height: 340px;
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-    transition: background 0.25s, color 0.25s;
-  }
-  .service:last-child {
-    border-right: 0;
-  }
-  .service:hover {
-    background: var(--acid);
-    color: var(--ink);
-  }
-  .service h3 {
-    font-size: clamp(32px, 3vw, 48px);
-    line-height: 0.95;
-    margin-top: 48px;
-  }
-  .service p {
-    margin: auto 0 0;
-    font-size: 16px;
-  }
-
-  /* ---------- PROCESS ---------- */
-  .process {
-    padding: clamp(48px, 8vw, 120px) var(--pad);
-    border-bottom: var(--line);
-  }
-  .process-intro {
-    font-size: clamp(22px, 2.6vw, 38px);
-    line-height: 1.15;
-    font-weight: 500;
-    letter-spacing: -0.015em;
-    max-width: 34ch;
-    margin: 0 0 clamp(40px, 5vw, 64px);
-  }
-  .steps {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 16px;
-  }
-  .step {
-    border: var(--line);
-    background: var(--paper);
-    padding: 20px;
-    box-shadow: 6px 6px 0 var(--ink);
-  }
-  .step:nth-child(2) {
-    margin-top: 40px;
-  }
-  .step:nth-child(3) {
-    margin-top: 80px;
-  }
-  .step:nth-child(4) {
-    margin-top: 120px;
+  .tags li:nth-child(3n + 1) {
     background: var(--acid);
   }
-  .step-num {
-    font-size: 72px;
-    display: block;
-  }
-  .step h3 {
-    font-size: 22px;
-    margin: 16px 0 8px;
-    letter-spacing: -0.01em;
-  }
-  .step p {
-    margin: 0;
-    font-size: 15px;
-    color: var(--muted);
-  }
 
-  /* ---------- FAQ ---------- */
-  .faq {
+  .contact-list {
+    margin: 28px 0 0;
+  }
+  .contact-list > div {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
-    gap: clamp(24px, 4vw, 64px);
-    padding: clamp(48px, 8vw, 120px) var(--pad);
-    border-bottom: var(--line);
-  }
-  .faq-head h2 {
-    font-size: clamp(56px, 8vw, 128px);
-    position: sticky;
-    top: 90px;
-  }
-  .faq-list {
+    grid-template-columns: 100px 1fr;
+    gap: 12px;
+    padding: 12px 0;
     border-top: var(--line);
   }
-  .faq-item {
-    border-bottom: var(--line);
-  }
-  .faq-item summary {
-    display: grid;
-    grid-template-columns: 40px minmax(0, 1fr) 44px;
-    align-items: center;
-    gap: 12px;
-    padding: 20px 0;
-    cursor: pointer;
-    list-style: none;
-    transition: background 0.2s, padding 0.2s;
-  }
-  .faq-item summary::-webkit-details-marker {
-    display: none;
-  }
-  .faq-item summary:hover {
-    background: var(--acid);
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-  .faq-q {
-    font-size: clamp(19px, 1.8vw, 26px);
-    font-weight: 500;
-    letter-spacing: -0.015em;
-    line-height: 1.2;
-  }
-  .faq-icon {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border: var(--line);
-    font-size: 24px;
-    transition: transform 0.25s, background 0.25s, color 0.25s;
-  }
-  .faq-item[open] .faq-icon {
-    transform: rotate(45deg);
-    background: var(--ink);
-    color: var(--acid);
-  }
-  .faq-item p {
-    margin: 0;
-    padding: 0 56px 24px 52px;
-    font-size: 17px;
+  .contact-list dt {
     color: var(--muted);
-    max-width: 60ch;
   }
-
-  /* ---------- CONTACT ---------- */
-  .contact {
-    background: var(--acid);
-    padding: clamp(48px, 8vw, 120px) var(--pad);
-    border-bottom: var(--line);
-  }
-  .contact-big {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: 0.25em;
-    font-size: clamp(96px, 20vw, 340px);
-    text-decoration: none;
-    margin-bottom: clamp(32px, 5vw, 64px);
-  }
-  .contact-big span {
-    display: inline-block;
-  }
-  .contact-big span:last-child {
-    transition: translate 0.3s;
-  }
-  .contact-big:hover span:last-child {
-    translate: 2vw 0;
-  }
-  .contact-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    border: var(--line);
-    background: var(--paper);
-  }
-  .contact-grid > div {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    padding: 20px;
-    font-size: 18px;
+  .contact-list dd {
+    margin: 0;
     font-weight: 500;
-    min-width: 0;
     overflow-wrap: anywhere;
   }
-  .contact-grid > div + div {
-    border-left: var(--line);
-  }
-  .contact-grid .mono {
-    color: var(--muted);
-    font-weight: 400;
-  }
-  .contact-grid a {
-    text-decoration-thickness: 2px;
-    text-underline-offset: 4px;
-  }
-  .contact-grid a:hover {
-    background: var(--ink);
-    color: var(--acid);
-  }
-  .socials {
-    display: flex;
-    gap: 16px;
-    flex-wrap: wrap;
-  }
 
-  /* ---------- FOOTER ---------- */
-  .footer {
-    background: var(--ink);
-    color: var(--paper);
-    padding: 0 var(--pad) 20px;
-    overflow: hidden;
+  /* No-WebGL fallback */
+  .no3d {
+    display: none;
   }
-  .footer-name {
-    font-size: 17vw;
-    white-space: nowrap;
-    color: var(--acid);
-    line-height: 0.8;
-    padding-top: 0.12em;
-    margin: 0 0 16px;
-    text-align: center;
-  }
-  .footer-row {
+  :global(.no-webgl) .no3d {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
+    justify-content: center;
+    align-items: start;
     gap: 16px;
-    flex-wrap: wrap;
-    border-top: 2px solid #333;
-    padding-top: 16px;
+    padding: var(--pad);
+    background: var(--acid);
   }
-  .footer-row a {
-    text-decoration: none;
+  :global(.no-webgl) .no3d .display {
+    font-size: clamp(64px, 12vw, 160px);
+    margin: 0;
   }
-  .footer-row a:hover {
-    color: var(--acid);
-  }
-
-  /* ---------- RESPONSIVE ---------- */
-  @media (max-width: 1000px) {
-    .services-grid,
-    .steps {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .service:nth-child(2) {
-      border-right: 0;
-    }
-    .service:nth-child(-n + 2) {
-      border-bottom: 2px solid #333;
-    }
-    .step:nth-child(n) {
-      margin-top: 0;
-    }
-    .contact-grid {
-      grid-template-columns: 1fr 1fr;
-    }
-    .contact-grid > div:nth-child(3) {
-      border-left: 0;
-    }
-    .contact-grid > div:nth-child(-n + 2) {
-      border-bottom: var(--line);
-    }
+  :global(.no-webgl) #scene,
+  :global(.no-webgl) .v3-ui {
+    display: none;
   }
 
   @media (max-width: 760px) {
-    .nav {
-      grid-template-columns: auto 1fr;
-    }
-    .nav nav {
+    .hud-name .mono {
       display: none;
     }
-    .clock {
-      display: none;
+    .hud-classic {
+      padding: 12px;
+      font-size: 11px;
     }
-    .about-grid,
-    .exp,
-    .faq {
-      grid-template-columns: 1fr;
+    .hint {
+      font-size: 11px;
+      text-align: center;
     }
-    .faq-head h2 {
-      position: static;
+    .hud-nav {
+      align-self: stretch;
     }
-    .faq-item p {
-      padding-left: 0;
-      padding-right: 0;
+    .hud-nav button {
+      padding: 9px 10px;
+      font-size: 11px;
     }
-    .exp-col + .exp-col {
-      border-left: 0;
-      border-top: var(--line);
-    }
-    .work-row {
-      grid-template-columns: 1fr auto;
-      gap: 12px;
-    }
-    .work-num {
-      grid-column: 1 / -1;
-    }
-    .work-meta {
-      grid-column: 1;
-      align-items: start;
-      text-align: left;
-      flex-direction: row;
-      flex-wrap: wrap;
-    }
-    .work-arrow {
-      grid-row: 2;
-      grid-column: 2;
-    }
-    .work-thumb {
-      display: block;
-      grid-column: 1 / -1;
+    .panel {
+      top: auto;
       width: 100%;
-      aspect-ratio: 5 / 3;
-      object-fit: cover;
-      border: var(--line);
-    }
-    .work-preview {
-      display: none;
-    }
-    .services-grid,
-    .steps,
-    .contact-grid {
-      grid-template-columns: 1fr;
-    }
-    .service {
-      border-right: 0;
-      border-bottom: 2px solid #333;
-      min-height: 0;
-    }
-    .contact-grid > div + div {
+      height: 68svh;
       border-left: 0;
       border-top: var(--line);
+      transform: translateY(105%);
     }
-    .contact-grid > div:nth-child(-n + 2) {
-      border-bottom: 0;
+    .panel-body {
+      padding: 22px 18px 40px;
+    }
+    .proj {
+      grid-template-columns: 90px 1fr auto;
+    }
+    .proj img {
+      width: 90px;
     }
   }
 </style>
 
 <script>
-  import { initAnimations } from '../scripts/animations';
+  import { initRoom } from '../scripts/v3/main';
+  import { projects, experience, services, awards } from '../data/site';
 
-  // Delhi clock
-  const clock = document.getElementById('clock');
-  const tick = () => {
-    if (!clock) return;
-    const t = new Intl.DateTimeFormat('en-GB', {
-      timeZone: 'Asia/Kolkata',
-      hour: '2-digit',
-      minute: '2-digit',
-    }).format(new Date());
-    clock.textContent = `Delhi ${t}`;
-  };
-  tick();
-  setInterval(tick, 15000);
-
-  initAnimations();
+  initRoom({
+    projectImages: projects.map((p) => p.img),
+    photo: '/img/shiva.webp',
+    data: {
+      experience: experience.map((e) => ({ company: e.company, years: e.years })),
+      services: services.map((s) => s.title),
+      awards,
+    },
+  });
 </script>
