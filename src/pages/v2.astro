@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { profile, projects, experience, tech, services, process, faqs } from '../data/site';
+import { profile, projects, experience, tech, services, process, faqs, currentRole, stats } from '../data/site';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const ticker = ['Web developer', 'WordPress', 'React', 'JavaScript', 'UI design', 'Based in Delhi', 'Open to remote'];
@@ -89,9 +89,8 @@ const serviceTones = ['paper', 'acid', 'ink', 'paper'];
       <div class="about-top">
         <p class="mono label">(01) About</p>
         <p class="about-big">
-          Hey, I'm Shivam — a web developer in Delhi who builds mostly with WordPress, and React when the project calls
-          for it. Most of my work is for agencies and international clients: sites that need to hold up under real
-          traffic, not just demo well.
+          Hey, I'm Shivam — a WordPress developer and Customer Success Manager in Delhi. I build websites and look
+          after them, from the first brief to long after launch, mostly for agencies and international clients.
         </p>
       </div>
       <div class="about-bottom">
@@ -100,16 +99,25 @@ const serviceTones = ['paper', 'acid', 'ink', 'paper'];
           <figcaption class="mono">Off duty: bikes and new tech</figcaption>
         </figure>
         <div class="about-side">
+          <div class="now">
+            <p class="mono now-label"><span class="now-dot" aria-hidden="true"></span>Current role · since {currentRole.since}</p>
+            <p class="now-titles">{currentRole.titles.join(' + ')}</p>
+            <p class="mono now-co">{currentRole.company}</p>
+            <p class="now-line">{currentRole.line}</p>
+          </div>
           <div class="stats">
-            <div class="stat"><span class="display" data-count="2021" data-from="2000">2021</span><span class="mono">Building since</span></div>
-            <div class="stat"><span class="display" data-count={projects.length}>{pad(projects.length)}</span><span class="mono">Live projects</span></div>
-            <div class="stat"><span class="display" data-count={experience.length}>{pad(experience.length)}</span><span class="mono">Studios and agencies</span></div>
+            {stats.map((s) => (
+              <div class="stat"><span class="display" data-count={s.value} data-suffix={s.suffix}>{s.value}{s.suffix}</span><span class="mono">{s.label}</span></div>
+            ))}
           </div>
           <p class="about-small">
             Outside of WordPress and frontend work I've shipped Shopify builds too. Away from the screen it's bikes and
             whatever new tech just came out — that balance keeps the ideas fresh.
           </p>
-          <a class="btn" href={profile.resume} target="_blank" rel="noopener" data-magnetic>Download resume ↗</a>
+          <div class="resume-btns">
+            <a class="btn" href="/resume" data-magnetic>View resume →</a>
+            <a class="btn ghost" href={profile.resume} download data-magnetic>Download PDF ↓</a>
+          </div>
         </div>
       </div>
     </section>
@@ -644,22 +652,72 @@ const serviceTones = ['paper', 'acid', 'ink', 'paper'];
   }
   .stats {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     border-top: var(--line);
-    border-bottom: var(--line);
   }
   .stat {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 24px 0;
+    padding: 22px 0;
+    border-bottom: var(--line);
   }
-  .stat + .stat {
+  .stat:nth-child(even) {
     border-left: var(--line);
     padding-left: 20px;
   }
   .stat .display {
-    font-size: clamp(56px, 6vw, 100px);
+    font-size: clamp(52px, 5.4vw, 92px);
+  }
+  .resume-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .now {
+    background: var(--ink);
+    color: var(--paper);
+    border: var(--line);
+    padding: 20px 22px;
+    margin-bottom: 28px;
+    box-shadow: 6px 6px 0 var(--acid);
+  }
+  .now p {
+    margin: 0;
+  }
+  .now-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--acid);
+    text-transform: uppercase;
+  }
+  .now-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--acid);
+    box-shadow: 0 0 0 4px rgba(233, 255, 77, 0.2);
+  }
+  .now-titles {
+    font-family: var(--display);
+    font-size: clamp(22px, 2.2vw, 30px);
+    line-height: 1.1;
+    margin-top: 12px !important;
+    text-transform: uppercase;
+  }
+  .now-co {
+    margin-top: 6px !important;
+    font-size: 12px;
+    color: #a8a69e;
+  }
+  .now-line {
+    margin-top: 14px !important;
+    padding-top: 14px;
+    border-top: 1px solid #333;
+    font-size: 16px;
+    line-height: 1.45;
   }
   .about-small {
     font-size: 19px;
@@ -1276,11 +1334,8 @@ const serviceTones = ['paper', 'acid', 'ink', 'paper'];
     .contact-row {
       grid-template-columns: 1fr;
     }
-    .stats {
-      grid-template-columns: 1fr 1fr 1fr;
-    }
-    .stat + .stat {
-      padding-left: 12px;
+    .stat:nth-child(even) {
+      padding-left: 14px;
     }
     .exp-head h2,
     .faq-head h2 {

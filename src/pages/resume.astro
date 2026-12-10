@@ -1,0 +1,504 @@
+---
+import Base from '../layouts/Base.astro';
+import { profile, currentRole, stats, awards } from '../data/site';
+import { summary, jobs, skills, selectedProjects, education } from '../data/resume';
+
+const strip = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
+const contacts = [
+  { label: 'Email', text: profile.email, href: `mailto:${profile.email}` },
+  { label: 'Phone', text: profile.phone, href: `tel:${profile.phone.replace(/[^+\d]/g, '')}` },
+  { label: 'LinkedIn', text: strip(profile.linkedin), href: profile.linkedin },
+  { label: 'GitHub', text: strip(profile.github), href: profile.github },
+  { label: 'Portfolio', text: 'shivatyagi.vercel.app', href: 'https://shivatyagi.vercel.app' },
+];
+---
+
+<Base
+  title="Shivam Kumar — Resume"
+  description="Resume of Shivam Kumar, WordPress developer and Customer Success Manager in Delhi."
+>
+  <div class="bar no-print">
+    <a class="mono" href="/">← <span class="bar-wide">Back to the </span>site</a>
+    <div class="bar-actions">
+      <a class="mono" href={profile.resume} download><span class="bar-wide">Download </span>PDF ↓</a>
+      <button class="mono" type="button" id="print-btn">Print</button>
+    </div>
+  </div>
+
+  <main class="sheet">
+    <header class="head">
+      <div class="head-name">
+        <span class="logo display" aria-hidden="true">SK</span>
+        <div>
+          <h1 class="display">{profile.first} {profile.last}</h1>
+          <p class="mono role">WordPress Developer &amp; Customer Success Manager</p>
+        </div>
+      </div>
+      <ul class="contacts">
+        <li class="mono">{profile.location}</li>
+        {contacts.map((c) => (
+          <li><a class="mono" href={c.href}>{c.text}</a></li>
+        ))}
+      </ul>
+    </header>
+
+    <p class="tagline">{profile.tagline}</p>
+
+    <ul class="stats">
+      {stats.map((s, i) => (
+        <li class:list={{ acid: i === 0 }}>
+          <span class="display">{s.value}{s.suffix}</span>
+          <span class="mono">{s.label}</span>
+        </li>
+      ))}
+    </ul>
+
+    <div class="cols">
+      <div class="main">
+        <section class="now">
+          <p class="mono now-label"><span class="now-dot" aria-hidden="true"></span>Current role · since {currentRole.since}</p>
+          <p class="now-titles display">{currentRole.titles.join(' + ')}</p>
+          <p class="mono now-co">{currentRole.company}</p>
+          <p class="now-line">{currentRole.line}</p>
+        </section>
+
+        <section>
+          <h2 class="mono h">(01) Profile</h2>
+          <p class="summary">{summary}</p>
+        </section>
+
+        <section>
+          <h2 class="mono h">(02) Experience</h2>
+          <ol class="jobs">
+            {jobs.map((j) => (
+              <li class="job">
+                <div class="job-top">
+                  <h3>{j.role}</h3>
+                  <span class="mono job-dates">{j.dates}</span>
+                </div>
+                <p class="mono job-co">{j.company} · {j.place}</p>
+                <ul>
+                  {j.points.map((p) => <li>{p}</li>)}
+                </ul>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+
+      <aside class="side">
+        <section>
+          <h2 class="mono h">(03) Skills</h2>
+          <dl class="skills">
+            {skills.map((s) => (
+              <div>
+                <dt class="mono">{s.group}</dt>
+                <dd>{s.items}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        <section>
+          <h2 class="mono h">(04) Selected work</h2>
+          <ul class="projects">
+            {selectedProjects.map((p) => (
+              <li><strong>{p.name}</strong><span class="mono">{p.tech}</span></li>
+            ))}
+          </ul>
+        </section>
+
+        <section>
+          <h2 class="mono h">(05) Education</h2>
+          <ul class="edu">
+            {education.map((e) => (
+              <li>
+                <strong>{e.degree}</strong>
+                <span>{e.school}</span>
+                <span class="mono">{e.years}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section>
+          <h2 class="mono h">(06) Awards</h2>
+          <ul class="awards">
+            {awards.map((a) => (
+              <li>
+                <span class:list={['medal', a.medal]} aria-hidden="true"></span>
+                <span><strong>{a.medal[0].toUpperCase() + a.medal.slice(1)} medal · {a.event}</strong><span class="mono">{a.level}{a.year ? ` · ${a.year}` : ''}</span></span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </aside>
+    </div>
+  </main>
+</Base>
+
+<script>
+  document.getElementById('print-btn')?.addEventListener('click', () => window.print());
+</script>
+
+<style>
+  :global(body) {
+    background: var(--ink);
+  }
+  .bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px var(--pad);
+    background: var(--ink);
+    border-bottom: 1px solid #222;
+  }
+  .bar a,
+  .bar button {
+    all: unset;
+    cursor: pointer;
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    color: var(--acid);
+    padding: 10px 14px;
+    border: 2px solid var(--acid);
+  }
+  .bar a:hover,
+  .bar button:hover,
+  .bar a:focus-visible,
+  .bar button:focus-visible {
+    background: var(--acid);
+    color: var(--ink);
+  }
+  .bar-actions {
+    display: flex;
+    gap: 8px;
+  }
+
+  /* The A4 sheet */
+  .sheet {
+    width: 210mm;
+    max-width: calc(100% - 2 * var(--pad));
+    margin: 32px auto 64px;
+    padding: 12mm 12mm 14mm;
+    background: var(--paper);
+    border: var(--line);
+    box-shadow: 10px 10px 0 var(--acid);
+    font-size: 10pt;
+    line-height: 1.45;
+  }
+  .sheet p {
+    margin: 0;
+  }
+  .sheet ul,
+  .sheet ol,
+  .sheet dl {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sheet .mono {
+    font-size: 7.5pt;
+  }
+
+  .head {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: 16px;
+    padding-bottom: 14px;
+    border-bottom: var(--line);
+  }
+  .head-name {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    background: var(--acid);
+    border: var(--line);
+    font-size: 26px;
+    line-height: 1;
+    flex: none;
+  }
+  h1 {
+    font-size: 40pt;
+    line-height: 0.9;
+  }
+  .role {
+    margin-top: 8px !important;
+    font-size: 8.5pt !important;
+  }
+  .contacts {
+    text-align: right;
+    display: grid;
+    gap: 2px;
+  }
+  .contacts a {
+    text-decoration: none;
+  }
+  .contacts a:hover {
+    background: var(--acid);
+  }
+
+  .tagline {
+    font-size: 13pt;
+    line-height: 1.35;
+    font-weight: 500;
+    padding: 12px 0;
+    max-width: 62ch;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border: var(--line);
+    margin-bottom: 16px !important;
+  }
+  .stats li {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+  }
+  .stats li + li {
+    border-left: var(--line);
+  }
+  .stats .display {
+    font-size: 30pt;
+  }
+  .stats .acid {
+    background: var(--acid);
+  }
+
+  .cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    gap: 22px;
+  }
+  .main,
+  .side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .h {
+    font-size: 8pt !important;
+    margin: 0 0 8px;
+    padding-bottom: 5px;
+    border-bottom: var(--line);
+  }
+
+  .now {
+    background: var(--ink);
+    color: var(--paper);
+    padding: 12px 14px;
+    box-shadow: 4px 4px 0 var(--acid);
+    break-inside: avoid;
+  }
+  .now-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--acid);
+  }
+  .now-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--acid);
+  }
+  .now-titles {
+    font-size: 15pt;
+    line-height: 1.05;
+    margin-top: 8px !important;
+  }
+  .now-co {
+    margin-top: 4px !important;
+    color: #a8a69e;
+  }
+  .now-line {
+    margin-top: 10px !important;
+    padding-top: 8px;
+    border-top: 1px solid #333;
+  }
+
+  .jobs {
+    display: grid;
+    gap: 12px;
+  }
+  .job {
+    break-inside: avoid;
+  }
+  .job-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .job h3 {
+    margin: 0;
+    font-size: 10.5pt;
+    line-height: 1.25;
+  }
+  .job-dates {
+    flex: none;
+    background: var(--ink);
+    color: var(--acid);
+    padding: 2px 6px;
+  }
+  .job-co {
+    margin: 2px 0 5px !important;
+    color: var(--muted);
+  }
+  .job ul {
+    display: grid;
+    gap: 3px;
+  }
+  .job ul li {
+    position: relative;
+    padding-left: 14px;
+  }
+  .job ul li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 7px;
+    height: 7px;
+    background: var(--acid);
+    border: 1.5px solid var(--ink);
+  }
+
+  .skills {
+    display: grid;
+    gap: 7px;
+  }
+  .skills dt {
+    font-weight: 500;
+  }
+  .skills dd {
+    margin: 1px 0 0;
+    font-size: 9pt;
+  }
+
+  .projects li,
+  .edu li,
+  .awards li {
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(10, 10, 10, 0.15);
+  }
+  .projects li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 9pt;
+  }
+  .projects .mono {
+    color: var(--muted);
+    text-align: right;
+  }
+  .edu li {
+    display: grid;
+    font-size: 9pt;
+  }
+  .edu .mono {
+    color: var(--muted);
+  }
+  .awards li {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-size: 9pt;
+  }
+  .awards li > span:last-child {
+    display: grid;
+  }
+  .medal {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: var(--line);
+    flex: none;
+  }
+  .medal.gold {
+    background: #f2c230;
+  }
+  .medal.silver {
+    background: #c9ccd1;
+  }
+  .medal.bronze {
+    background: #c27b3f;
+  }
+
+  @media screen and (max-width: 760px) {
+    .bar a,
+    .bar button {
+      padding: 8px 10px;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+    .bar-wide {
+      display: none;
+    }
+    .sheet {
+      padding: 18px;
+      font-size: 11pt;
+    }
+    .head,
+    .head-name {
+      flex-direction: column;
+      align-items: start;
+    }
+    .contacts {
+      text-align: left;
+    }
+    .stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .stats li:nth-child(3) {
+      border-left: none;
+    }
+    .stats li:nth-child(n + 3) {
+      border-top: var(--line);
+    }
+    .cols {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @page {
+    size: A4;
+    margin: 10mm 0;
+  }
+  @media print {
+    :global(html),
+    :global(body) {
+      background: #fff;
+      print-color-adjust: exact;
+      -webkit-print-color-adjust: exact;
+    }
+    .no-print {
+      display: none !important;
+    }
+    .sheet {
+      width: auto;
+      max-width: none;
+      margin: 0;
+      background: #fff;
+      border: none;
+      box-shadow: none;
+      padding: 1mm 12mm;
+    }
+  }
+</style>

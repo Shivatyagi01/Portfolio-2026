@@ -1,6 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
-import { profile, projects, experience, tech, services, process, faqs } from '../data/site';
+import { profile, projects, experience, tech, services, process, faqs, stats } from '../data/site';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const ticker = ['Web developer', 'WordPress', 'React', 'JavaScript', 'UI design', 'Based in Delhi', 'Open to remote'];
@@ -71,9 +71,9 @@ const ticker = ['Web developer', 'WordPress', 'React', 'JavaScript', 'UI design'
     <section class="about" id="about">
       <p class="label mono">(01) About</p>
       <p class="about-big">
-        Hey, I'm Shivam — a web developer in Delhi who builds mostly with <u>WordPress</u>, and <u>React</u> when the
-        project calls for it. Most of my work is for agencies and international clients: sites that need to hold up
-        under <mark>real traffic</mark>, not just demo well.
+        Hey, I'm Shivam — a <u>WordPress</u> developer and <u>Customer Success Manager</u> in Delhi. I build websites
+        and look after them, <mark>from the first brief to long after launch</mark>, mostly for agencies and
+        international clients.
       </p>
       <div class="about-grid">
         <figure class="about-photo">
@@ -81,10 +81,9 @@ const ticker = ['Web developer', 'WordPress', 'React', 'JavaScript', 'UI design'
           <figcaption class="mono">Fig. 01 — Off duty: bikes and new tech</figcaption>
         </figure>
         <div class="stats">
-          <div class="stat"><span class="display" data-count="2021" data-from="2000">2021</span><span class="mono">Building for the web since</span></div>
-          <div class="stat"><span class="display" data-count={projects.length}>{pad(projects.length)}</span><span class="mono">Live projects below</span></div>
-          <div class="stat"><span class="display" data-count={experience.length}>{pad(experience.length)}</span><span class="mono">Studios and agencies</span></div>
-          <div class="stat acid"><span class="display">Open</span><span class="mono">To full-time and remote roles</span></div>
+          {stats.map((s, i) => (
+            <div class:list={['stat', { acid: i === stats.length - 1 }]}><span class="display" data-count={s.value} data-suffix={s.suffix}>{s.value}{s.suffix}</span><span class="mono">{s.label}</span></div>
+          ))}
         </div>
       </div>
     </section>

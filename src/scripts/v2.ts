@@ -251,7 +251,9 @@ function countUps() {
       ease: 'power3.out',
       scrollTrigger: { trigger: el, start: 'top 85%' },
       onUpdate: () => {
-        el.textContent = String(Math.round(obj.n)).padStart(width, '0');
+        el.textContent = el.dataset.suffix !== undefined
+          ? `${Math.round(obj.n)}${el.dataset.suffix}`
+          : String(Math.round(obj.n)).padStart(width, '0');
       },
     });
   });

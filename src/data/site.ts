@@ -1,7 +1,10 @@
 export const profile = {
   first: 'Shivam',
   last: 'Kumar',
-  role: 'Frontend developer',
+  role: 'WordPress developer & customer success',
+  /** One-line introduction used in the about sections and on the resume. */
+  tagline:
+    'A WordPress developer and Customer Success Manager who builds websites and looks after them, from the first brief to long after launch.',
   stack: 'WordPress, React, JavaScript',
   location: 'Delhi, India',
   email: 'shivaworx1@gmail.com',
@@ -23,8 +26,24 @@ export const projects = [
   { name: 'The Holiday Islands', type: 'Website Development', tech: 'WordPress', url: 'https://theholidayisland.com/', img: '/img/works/theholidayisland.webp' },
 ];
 
+/** The job you hold now: shown as its own card in the about sections and at the top of the resume. */
+export const currentRole = {
+  titles: ['Customer Success Manager', 'Frontend Engineer', 'QA Manager'],
+  company: 'Seahawk Media Pvt. Ltd.',
+  since: 'Jul 2024',
+  line: 'Looking after clients and their success — without ever putting the code down.',
+};
+
+/** Headline numbers. value is what counts up; suffix is shown after it. */
+export const stats = [
+  { value: 5, suffix: '+', label: 'Years of experience' },
+  { value: 100, suffix: '+', label: 'Projects handled' },
+  { value: 50, suffix: '+', label: 'Happy clients' },
+  { value: 50, suffix: '+', label: 'Tickets resolved' },
+];
+
 export const experience = [
-  { company: 'Seahawk Media', role: 'Frontend Engineer and QA Lead', years: '2024 — Now' },
+  { company: 'Seahawk Media Pvt. Ltd.', role: 'Customer Success Manager, Frontend Engineer & QA Manager', years: '2024 — Now' },
   { company: 'Jellyfish Technologies', role: 'WordPress Developer', years: '2023 — 2024' },
   { company: 'Delicious Web Pvt Ltd.', role: 'UX/UI Designer', years: '2022 — 2023' },
   { company: 'Tricornio Tech', role: 'Web Designer', years: '2021 — 2022' },

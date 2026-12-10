@@ -4,7 +4,7 @@
  * Sections are shown one at a time by toggling their `hidden` attribute from script:
  * <section data-section="work|about|services|experience|stack|awards|contact">.
  */
-import { profile, projects, experience, tech, services, process, awards } from '../data/site';
+import { profile, projects, experience, tech, services, process, awards, currentRole, stats } from '../data/site';
 
 type Key = 'work' | 'about' | 'services' | 'experience' | 'stack' | 'awards' | 'contact';
 interface Props {
@@ -52,21 +52,26 @@ const pad = (n: number) => String(n).padStart(2, '0');
       <p class="mono kicker">{kickers.about}</p>
       <h2 class="display">Hey, I'm Shivam</h2>
       <img class="about-img" src="/img/shiva.webp" alt="Shivam Kumar" loading="lazy" />
-      <p class="lead">
-        A web developer in Delhi who builds mostly with WordPress, and React when the project calls for it. Most of
-        my work is for agencies and international clients: sites that need to hold up under real traffic, not just
-        demo well.
-      </p>
+      <p class="lead">{profile.tagline}</p>
+      <div class="now">
+        <p class="mono now-label"><span class="now-dot" aria-hidden="true"></span>Current role · since {currentRole.since}</p>
+        <p class="now-titles">{currentRole.titles.join(' + ')}</p>
+        <p class="mono now-co">{currentRole.company}</p>
+        <p class="now-line">{currentRole.line}</p>
+      </div>
       <p>
         I turn designs into websites that feel good to use — not just ones that look right in a screenshot. Off
         duty it's bikes and whatever new tech just came out.
       </p>
       <div class="stats">
-        <div><span class="display">2021</span><span class="mono">Building since</span></div>
-        <div><span class="display">{pad(projects.length)}</span><span class="mono">Live projects</span></div>
-        <div><span class="display">{pad(experience.length)}</span><span class="mono">Studios</span></div>
+        {stats.map((s) => (
+          <div><span class="display">{s.value}{s.suffix}</span><span class="mono">{s.label}</span></div>
+        ))}
       </div>
-      <a class="btn" href={profile.resume} target="_blank" rel="noopener">Download resume ↗</a>
+      <div class="resume-btns">
+        <a class="btn" href="/resume">View resume →</a>
+        <a class="btn ghost" href={profile.resume} download>Download PDF ↓</a>
+      </div>
     </section>
 
     <section data-section="services" hidden>
@@ -271,9 +276,8 @@ const pad = (n: number) => String(n).padStart(2, '0');
   }
   .stats {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     border-top: var(--line);
-    border-bottom: var(--line);
     margin: 24px 0;
   }
   .stats > div {
@@ -281,10 +285,60 @@ const pad = (n: number) => String(n).padStart(2, '0');
     flex-direction: column;
     gap: 6px;
     padding: 14px 0;
+    border-bottom: var(--line);
   }
-  .stats > div + div {
+  .stats > div:nth-child(even) {
     border-left: var(--line);
     padding-left: 14px;
+  }
+  .resume-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .now {
+    background: var(--ink);
+    color: var(--paper);
+    border: var(--line);
+    padding: 16px 18px;
+    margin: 20px 0 0;
+    box-shadow: 5px 5px 0 var(--acid);
+  }
+  .now p {
+    margin: 0;
+  }
+  .now-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 10px;
+    color: var(--acid);
+    text-transform: uppercase;
+  }
+  .now-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--acid);
+  }
+  .now-titles {
+    font-family: var(--display);
+    font-size: 22px;
+    line-height: 1.1;
+    margin-top: 10px !important;
+    text-transform: uppercase;
+  }
+  .now-co {
+    margin-top: 4px !important;
+    font-size: 11px;
+    color: #a8a69e;
+  }
+  .now-line {
+    margin-top: 12px !important;
+    padding-top: 12px;
+    border-top: 1px solid #333;
+    font-size: 14px;
+    line-height: 1.45;
   }
   .stats .display {
     font-size: 48px;
