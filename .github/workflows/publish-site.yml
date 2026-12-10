@@ -1,0 +1,63 @@
+# Publishes this website each time the main branch changes, and when you press "Run workflow".
+# Save this file in your repository as .github/workflows/publish-site.yml
+# The key is read from the repository secret named SITE_KEY. Never write the key in this file.
+name: Publish site
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One at a time: a newer run waits for the one before it.
+concurrency:
+  group: publish-site
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+
+      # Change these two lines if your project installs or builds another way.
+      - name: Install and build
+        run: |
+          npm ci
+          npm run build
+
+      # The folder that holds index.html after the build.
+      - name: Pack the website
+        run: tar -czf "$RUNNER_TEMP/site.tar.gz" -C dist .
+
+      - name: Publish, and wait until it is live
+        env:
+          SITE_KEY: ${{ secrets.SITE_KEY }}
+          PUBLISH_URL: https://app.airpanel.net/api/v1/sites/st_pw7fsltpzo6p5nlq/deployments
+        run: |
+          if [ -z "$SITE_KEY" ]; then echo "Add the site key to this repository as a secret named SITE_KEY."; exit 1; fi
+          said() { printf '%s' "$1" | jq -r "$2" 2>/dev/null || printf '%s' "$1"; }
+          sent=$(curl -sS --fail-with-body -X POST "$PUBLISH_URL" \
+            -H "Authorization: Bearer $SITE_KEY" -H "Content-Type: application/gzip" \
+            --data-binary "@$RUNNER_TEMP/site.tar.gz") || { echo "Not sent: $(said "$sent" '.error.message // .')"; exit 1; }
+          id=$(said "$sent" '.deployment.id')
+          echo "Sent as version $(said "$sent" '.deployment.number'). Waiting for the site to answer with it."
+          for try in $(seq 1 60); do
+            sleep 5
+            got=$(curl -sS --fail-with-body "$PUBLISH_URL/$id" -H "Authorization: Bearer $SITE_KEY") || continue
+            if [ "$(said "$got" '.deployment.done')" != "true" ]; then continue; fi
+            if [ "$(said "$got" '.deployment.live_at')" != "null" ]; then echo "Live."; exit 0; fi
+            echo "Not live: $(said "$got" '.deployment.detail // .deployment.status')"
+            exit 1
+          done
+          echo "Not live after 5 minutes. Look at the versions of this site in your hosting panel."
+          exit 1
