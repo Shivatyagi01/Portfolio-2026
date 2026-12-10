@@ -2,8 +2,9 @@ import { defineConfig } from 'astro/config';
 
 export default defineConfig({
   site: 'https://shivatyagi.vercel.app',
-  // The 3D room moved from /v3 to the home page; keep old links working.
+  // The home page is v5; the 3D room lives at /room. Keep old links working.
   redirects: {
-    '/v3': '/',
+    '/v3': '/room',
+    '/v5': '/',
   },
 });

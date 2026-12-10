@@ -1,0 +1,334 @@
+---
+import Base from '../layouts/Base.astro';
+import ContentPanel from '../components/ContentPanel.astro';
+import { profile } from '../data/site';
+const nav = [
+  { key: 'work', label: 'Projects' },
+  { key: 'about', label: 'About' },
+  { key: 'services', label: 'Services' },
+  { key: 'experience', label: 'Experience' },
+  { key: 'stack', label: 'Stack' },
+  { key: 'awards', label: 'Awards' },
+  { key: 'contact', label: 'Contact' },
+];
+---
+
+<Base>
+  <!-- LOADER -->
+  <div class="loader" id="loader" aria-hidden="true">
+    <div class="mono loader-top"><span>Shivam Kumar</span><span>Building the room…</span></div>
+    <div class="display loader-pct"><span id="loader-pct">000</span><small>%</small></div>
+    <div class="loader-track"><span id="loader-bar"></span></div>
+  </div>
+
+  <canvas id="scene" aria-label="A 3D model of Shivam's room. Click objects to explore the portfolio, or use the buttons below."></canvas>
+
+  <div class="tooltip mono" id="tooltip" aria-hidden="true"></div>
+
+  <!-- HUD -->
+  <div class="v3-ui">
+    <header class="hud-top">
+      <a class="hud-name" href="/room" aria-label="Shivam Kumar, reload room">
+        <span class="hud-logo display">SK</span>
+        <span>
+          <strong>{profile.first} {profile.last}</strong>
+          <span class="mono">{profile.role} — {profile.location}</span>
+        </span>
+      </a>
+      <div class="hud-links">
+        <a class="hud-classic hud-ride mono" href="/v4">Take a ride 🏍</a>
+        <a class="hud-classic mono" href="/v2">Classic site →</a>
+      </div>
+    </header>
+
+    <p class="hint mono" id="hint">Drag to look around · Click the glowing objects · Click the lamp for lights</p>
+
+    <nav class="hud-nav" aria-label="Portfolio sections">
+      <button class="hud-home mono" id="home-btn" type="button" aria-label="Back to the full room">⌂</button>
+      {nav.map((n) => <button class="mono" type="button" data-open={n.key}>{n.label}</button>)}
+      <button class="hud-lights mono" id="lights-btn" type="button" aria-pressed="false" aria-label="Turn the lights off">💡</button>
+    </nav>
+  </div>
+
+  <!-- CONTENT PANEL -->
+  <ContentPanel kickers={{
+    work: '(01) Projects — on the monitor',
+    about: '(02) About — the photo and the bike',
+    services: '(03) Services — the poster',
+    experience: '(04) Experience — the corkboard',
+    stack: '(05) Stack — the bookshelf',
+    awards: '(06) Awards — the medal wall',
+    contact: '(07) Contact — the phone',
+  }} />
+
+  <!-- Shown only when the browser can't do 3D -->
+  <div class="no3d">
+    <p class="display">No 3D here</p>
+    <p>Your browser can't show the 3D room. The full portfolio is on the classic site.</p>
+    <a class="btn" href="/v2">Open the classic site →</a>
+  </div>
+</Base>
+
+<style>
+  :global(html),
+  :global(body) {
+    height: 100%;
+    overflow: hidden;
+    background: var(--acid);
+  }
+  #scene {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: grab;
+    touch-action: none;
+  }
+  #scene:active {
+    cursor: grabbing;
+  }
+
+  /* Loader */
+  .loader {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--pad);
+    background: var(--ink);
+    color: var(--acid);
+  }
+  .loader-top {
+    display: flex;
+    justify-content: space-between;
+    color: var(--paper);
+  }
+  .loader-pct {
+    font-size: clamp(120px, 28vw, 420px);
+    line-height: 0.8;
+    align-self: end;
+  }
+  .loader-pct small {
+    font-size: 0.3em;
+  }
+  .loader-track {
+    height: 6px;
+    background: #2a2a2a;
+  }
+  .loader-track span {
+    display: block;
+    height: 100%;
+    background: var(--acid);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s;
+  }
+
+  /* Tooltip */
+  .tooltip {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 30;
+    pointer-events: none;
+    background: var(--ink);
+    color: var(--acid);
+    padding: 8px 12px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .tooltip:global(.on) {
+    opacity: 1;
+  }
+
+  /* HUD */
+  .v3-ui {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--pad);
+  }
+  .v3-ui > * {
+    pointer-events: auto;
+  }
+  .hud-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: start;
+    gap: 16px;
+    pointer-events: none;
+  }
+  .hud-top > * {
+    pointer-events: auto;
+  }
+  .hud-name {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    background: var(--paper);
+    border: var(--line);
+    padding: 8px 14px 8px 8px;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .hud-logo {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: var(--ink);
+    color: var(--acid);
+    font-size: 22px;
+  }
+  .hud-name strong {
+    display: block;
+    font-size: 18px;
+    letter-spacing: -0.01em;
+  }
+  .hud-name .mono {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .hud-classic {
+    background: var(--ink);
+    color: var(--acid);
+    border: var(--line);
+    padding: 14px 18px;
+    text-decoration: none;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  .hud-links {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .hud-ride {
+    background: var(--acid);
+    color: var(--ink);
+  }
+  .hud-classic:hover {
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .hint {
+    align-self: center;
+    margin: auto 0 14px;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 8px 14px;
+    pointer-events: none;
+    transition: opacity 0.4s;
+  }
+  .hint:global(.hide) {
+    opacity: 0;
+  }
+  .hud-nav {
+    align-self: center;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    background: var(--ink);
+    border: var(--line);
+    padding: 6px;
+    box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.25);
+  }
+  .hud-nav button {
+    all: unset;
+    cursor: pointer;
+    color: var(--paper);
+    padding: 10px 14px;
+    font-family: var(--mono);
+    font-size: 13px;
+    text-transform: uppercase;
+  }
+  .hud-nav button:hover,
+  .hud-nav button:global(.active) {
+    background: var(--acid);
+    color: var(--ink);
+  }
+  .hud-nav button:focus-visible {
+    outline: 2px solid var(--acid);
+    outline-offset: 2px;
+  }
+  .hud-lights[aria-pressed='true'] {
+    background: var(--acid) !important;
+    color: var(--ink) !important;
+  }
+
+  .hud-home {
+    font-size: 18px !important;
+  }
+
+  /* No-WebGL fallback */
+  .no3d {
+    display: none;
+  }
+  :global(.no-webgl) .no3d {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: start;
+    gap: 16px;
+    padding: var(--pad);
+    background: var(--acid);
+  }
+  :global(.no-webgl) .no3d .display {
+    font-size: clamp(64px, 12vw, 160px);
+    margin: 0;
+  }
+  :global(.no-webgl) #scene,
+  :global(.no-webgl) .v3-ui {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    .hud-name .mono {
+      display: none;
+    }
+    .hud-classic {
+      padding: 12px;
+      font-size: 11px;
+    }
+    .hud-links {
+      gap: 8px;
+    }
+    .hint {
+      font-size: 11px;
+      text-align: center;
+    }
+    .hud-nav {
+      align-self: stretch;
+    }
+    .hud-nav button {
+      padding: 9px 10px;
+      font-size: 11px;
+    }
+  }
+</style>
+
+<script>
+  import { initRoom } from '../scripts/v3/main';
+  import { projects, experience, services, awards } from '../data/site';
+
+  initRoom({
+    projectImages: projects.map((p) => p.img),
+    photo: '/img/shiva.webp',
+    data: {
+      experience: experience.map((e) => ({ company: e.company, years: e.years })),
+      services: services.map((s) => s.title),
+      awards,
+    },
+  });
+</script>

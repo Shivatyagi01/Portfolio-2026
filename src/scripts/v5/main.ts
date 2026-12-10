@@ -486,7 +486,7 @@ export function initV5() {
     { label: 'Copy email', hint: 'action', run: copyEmail },
     { label: 'Toggle sound', hint: 'action', run: toggleSound },
     { label: 'Hire Shivam', hint: 'action ✦', run: hire },
-    { label: 'Open the 3D room', hint: 'version', run: () => (window.location.href = '/') },
+    { label: 'Open the 3D room', hint: 'version', run: () => (window.location.href = '/room') },
     { label: 'Ride the mountain road', hint: 'version', run: () => (window.location.href = '/v4') },
     { label: 'Open the classic site', hint: 'version', run: () => (window.location.href = '/v2') },
   ];
