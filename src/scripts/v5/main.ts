@@ -126,7 +126,7 @@ export function initV5() {
 
   /* ---------- Loader ---------- */
   const bootLines: [string, string][] = [
-    ['init shivam.os v5', ''],
+    ['init shivam.os', ''],
     ['mount /experience', `${stats[0].value}${stats[0].suffix} yrs`],
     ['compile projects', `${stats[1].value}${stats[1].suffix}`],
     ['sync client-success', `${stats[2].value}${stats[2].suffix} clients`],
